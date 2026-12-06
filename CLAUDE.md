@@ -15,6 +15,14 @@ Follow these rules for every design, page, document or asset made for LIVEEZE.
 - Contact email info@liveeze.com is still a placeholder until the client confirms it; no phone/address/socials provided yet (do not invent them).
 - GitHub repo: skilleaze/liveeze.com · Vercel project: liveeze.com (team skilleazecom-3109) · Domain DNS at GoDaddy (A @ → 216.150.1.1, CNAME www → Vercel). liveeze.com redirects to www.liveeze.com.
 
+## Backend (admin + CRM + analytics)
+- Admin panel: www.liveeze.com/admin (`website/admin/index.html`, `admin.js`, `admin.css`; noindex). Tabs: Dashboard, Enquiries, Orders, Ad spend, Website, Keywords, Live, Team & settings.
+- Data: Supabase project `ojshkwpvkzrkiwannqkk` (shared with Skilleaze/muneezahmed trackers), all tables prefixed `lz_` with RLS on and no policies; reached only through SECURITY DEFINER `lz_*` functions. Schema + functions: `supabase/01_lz_backend.sql` (idempotent).
+- Logins are our own (`lz_users`, bcrypt, 30-day session tokens in `lz_sessions`), roles admin / sales / marketing. First visit to /admin creates the owner account (`lz_setup`); admin adds staff with temporary passwords they must change.
+- CRM: enquiries (manual or from the website contact form via `lz_web_enquiry`) → status timeline (`lz_enquiry_log`) → convert to order (`lz_orders`, INR or AED, discount, advance) → payments (`lz_payments`). Ad spend in `lz_ad_spend`. AED→INR rate in `lz_settings`.
+- Tracker: `website/lz-track.js` on every page (also in tools/build_*.py templates) → `lz_track` → `lz_events` (sessions, sources/UTM/click IDs, geo, scroll, engaged time, WhatsApp/call/email/form/PDF clicks). Skips /admin.
+- Keywords: edge function `lz-gsc` (verify_jwt off, checks session via `lz_me`) reads Search Console with the shared `GSC_SERVICE_ACCOUNT` secret; tries sc-domain:liveeze.com, then https://www.liveeze.com/. The service account must be added as a user on the property. Optional secret `LZ_GSC_SITE` pins the property.
+
 ## Business
 LIVEEZE is a full-service design and build studio for residential and commercial spaces. Services: interior architecture, exterior & interior 3D visualisation, furniture layout, furniture design & development, lighting design, material selection, landscape planning, contracting, consulting, turnkey solutions. One team from first sketch to final key.
 

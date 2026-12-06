@@ -281,7 +281,7 @@
   faqs.forEach(d => d.addEventListener('toggle', () => { if (d.open) faqs.forEach(o => { if (o !== d) o.open = false; }); }));
 
   /* =====================================================
-     CONTACT FORM: composes an email to the studio
+     CONTACT FORM: sends the enquiry to the LIVEEZE CRM (email fallback)
      ===================================================== */
   const form = document.querySelector('.contact-form');
   if (form) {
@@ -299,13 +299,29 @@
         return;
       }
       const type = form.querySelector('input[name="type"]:checked').value;
-      const lines = [`Name: ${name}`, `Email: ${email}`];
-      if (form.phone.value.trim()) lines.push(`Phone: ${form.phone.value.trim()}`);
-      if (form.location.value.trim()) lines.push(`Project location: ${form.location.value.trim()}`);
-      lines.push(`Project type: ${type}`, '', form.message.value.trim());
-      Sound.chime(4);
-      window.location.href = `mailto:info@liveeze.com?subject=${encodeURIComponent('Project enquiry: ' + type)}&body=${encodeURIComponent(lines.join('\n'))}`;
-      status.textContent = 'Your email app should open with the enquiry ready to send. If it does not, write to info@liveeze.com.';
+      const phone = form.phone.value.trim(), loc = form.location.value.trim(), msg = form.message.value.trim();
+      const btn = form.querySelector('button[type="submit"]');
+      const mail = () => {
+        const lines = [`Name: ${name}`, `Email: ${email}`];
+        if (phone) lines.push(`Phone: ${phone}`);
+        if (loc) lines.push(`Project location: ${loc}`);
+        lines.push(`Project type: ${type}`, '', msg);
+        window.location.href = `mailto:info@liveeze.com?subject=${encodeURIComponent('Project enquiry: ' + type)}&body=${encodeURIComponent(lines.join('\n'))}`;
+        status.textContent = 'Your email app should open with the enquiry ready to send. If it does not, write to info@liveeze.com.';
+      };
+      let src = {}; try { src = JSON.parse(sessionStorage.getItem('lz_src') || '{}'); } catch (_) {}
+      let sid = ''; try { sid = sessionStorage.getItem('lz_sid') || ''; } catch (_) {}
+      let ref = ''; try { ref = sessionStorage.getItem('lz_ref') || ''; } catch (_) {}
+      const K = 'sb_publishable_m8RvHOepsDfqbMQxLDH_NA_qfv6Vc5G';
+      btn.disabled = true; status.textContent = 'Sending…';
+      fetch('https://ojshkwpvkzrkiwannqkk.supabase.co/rest/v1/rpc/lz_web_enquiry', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K },
+        body: JSON.stringify({ p: { name, email, phone, location: loc, type, message: msg, sid, hp: form.website ? form.website.value : '',
+          src: src.src || '', med: src.med || '', camp: src.camp || '', term: src.term || '', ref, page: location.pathname } })
+      }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(() => { Sound.chime(4); form.reset(); status.textContent = 'Thank you. Your enquiry has reached the studio and we will be in touch shortly.'; })
+        .catch(() => mail())
+        .finally(() => { btn.disabled = false; });
     });
   }
 
