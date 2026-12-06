@@ -288,7 +288,7 @@ function enquiryFields(e = {}) {
         <label class="f"><span>Campaign / ad name</span><input class="in" name="campaign" value="${esc(e.campaign)}"></label></div>
       <div class="row"><label class="f"><span>Handled by</span><select class="in" name="assigned_to">${opts(S.users.filter(u => u.active).map(u => [u.id, u.name]), e.assigned_to || S.me.id)}</select></label>
         ${edit ? `<label class="f"><span>Status</span><select class="in" name="status">${opts(ENQ_STATUSES.filter(s => s !== 'Converted' || e.status === 'Converted'), e.status)}</select></label>`
-               : `<label class="f"><span>Received on <em>(if not today)</em></span><input class="in" type="datetime-local" name="created_at"></label>`}</div>`;
+               : `<label class="f"><span>Received on <em>(if not today)</em></span><input class="in" type="date" name="created_at"></label>`}</div>`;
   return `
     <div class="row"><label class="f"><span>Client name *</span><input class="in" name="name" required value="${esc(e.name)}" placeholder="Full name"></label>
       <label class="f"><span>Phone / WhatsApp</span><input class="in" name="phone" inputmode="tel" value="${esc(e.phone)}" placeholder="+91 or +971 …"></label></div>
@@ -304,7 +304,7 @@ function enquiryForm(e) {
   modal(e ? 'Edit enquiry' : 'Add enquiry', `<form id="ef">${enquiryFields(e || {})}</form>`, async () => {
     const d = formData($('#ef')); if (!d.name) throw new Error('Please enter the client name.');
     if (!d.service) d.service = '';
-    if (e) d.id = e.id; if (d.created_at) d.created_at = new Date(d.created_at).toISOString(); else delete d.created_at;
+    if (e) d.id = e.id; if (d.created_at) d.created_at = new Date(d.created_at + 'T12:00:00+04:00').toISOString(); else delete d.created_at;
     const r = await api('lz_enquiry_save', { p: d }); toast(e ? 'Saved' : 'Enquiry added');
     closeModal(); if (['enquiries', 'dashboard'].includes(S.tab)) go(S.tab); else badges(); openEnquiry(r.id);
   }, e ? 'Save changes' : 'Add enquiry');
