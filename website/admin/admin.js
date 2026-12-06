@@ -63,8 +63,8 @@ const api = (fn, args = {}) => rpc(fn, { p_tok: TOKEN, ...args });
 /* ---------- state ---------- */
 const S = {
   me: null, settings: {}, users: [], tab: 'dashboard',
-  from: addDays(today(), -29), to: today(), preset: 30,
-  enqF: { status: 'Open', source: '', q: '', due: false, assigned: '' }, ordF: { status: '', q: '' },
+  from: addDays(today(), -29), to: today(), rkey: 'main', ranges: { main: '30', enq: 'all', ord: 'all' }, custom: {},
+  enqF: { tab: 'open', source: '', q: '', assigned: '' }, ordF: { status: '', q: '' },
   liveTimer: null, map: null
 };
 const rate = () => num(S.settings.aed_to_inr) || 25.9;
@@ -108,37 +108,73 @@ async function loadSettings() {
   S.settings = r.settings || {}; S.users = r.users || []; S.me = r.me || S.me;
 }
 
-/* ---------- shell ---------- */
-const TABS = [['dashboard', 'Dashboard'], ['enquiries', 'Enquiries'], ['orders', 'Orders'], ['ads', 'Ad spend'], ['website', 'Website'], ['keywords', 'Keywords'], ['live', 'Live'], ['team', 'Team & settings']];
+/* ---------- shell: left sidebar ---------- */
+const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  enquiries: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+  orders: '<path d="M6 3h12l1 4H5z"/><path d="M5 7h14v13H5z"/><path d="M9 12h6"/>',
+  ads: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9a4 4 0 010 6"/>',
+  website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+  keywords: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/>',
+  live: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/>'
+};
+const NAV = [
+  ['Sales', [['dashboard', 'Dashboard'], ['enquiries', 'Enquiries'], ['orders', 'Orders'], ['ads', 'Ad expenses']]],
+  ['Website', [['website', 'Visitors'], ['keywords', 'Google keywords'], ['live', 'Live map']]],
+  ['Settings', [['team', 'Team & settings']]]
+];
+const TABS = NAV.flatMap(g => g[1]);
 function shell() {
-  $('#app').innerHTML = `<header class="top"><div class="top-in"><img src="/assets/logo/wordmark-ivory.png" alt="LIVEEZE">
-      <div class="who"><span>${esc(S.me.name)} · ${esc(S.me.role)}</span><button data-a="pw">Password</button><button data-a="out">Sign out</button></div></div>
-    <nav class="tabs">${TABS.filter(t => t[0] !== 'team' || can('admin')).map(([k, l]) => `<button data-tab="${k}"${S.tab === k ? ' class="on"' : ''}>${l}<span class="badge" data-badge="${k}" hidden></span></button>`).join('')}</nav></header>
-    <main id="view"></main>`;
-  $('.top').addEventListener('click', e => {
-    const t = e.target.closest('[data-tab]'); if (t) return go(t.dataset.tab);
+  const groups = NAV.map(([g, items]) => {
+    const list = items.filter(([k]) => k !== 'team' || can('admin'));
+    return list.length ? `<div class="nav-group"><div class="gl">${g}</div>${list.map(([k, l]) => `<button class="nav-item${S.tab === k ? ' on' : ''}" data-tab="${k}">${SVG(ICONS[k])}<span>${l}</span><span class="count" data-badge="${k}" hidden></span></button>`).join('')}</div>` : '';
+  }).join('');
+  $('#app').innerHTML = `<div class="layout">
+    <aside class="side"><div class="logo"><img src="/assets/logo/wordmark-ivory.png" alt="LIVEEZE"></div>
+      <div class="quick-add"><button class="btn" data-a="add">+ Add enquiry</button></div>${groups}
+      <div class="me"><div class="nm">${esc(S.me.name)}</div><div class="rl">${esc(S.me.role)}</div><button data-a="pw">Change password</button><button data-a="out">Sign out</button></div></aside>
+    <div class="scrim" data-a="menu"></div>
+    <div class="content"><div class="mtop"><button class="burger" data-a="menu" aria-label="Menu">${SVG('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><img src="/assets/logo/wordmark-ivory.png" alt="LIVEEZE"><button class="add" data-a="add">+ Enquiry</button></div>
+      <main id="view"></main></div></div>`;
+  $$('.side, .mtop, .scrim').forEach(el => el.addEventListener('click', e => {
+    const t = e.target.closest('[data-tab]'); if (t) { document.body.classList.remove('nav-open'); return go(t.dataset.tab); }
     const a = e.target.closest('[data-a]'); if (!a) return;
-    if (a.dataset.a === 'out') logout(); if (a.dataset.a === 'pw') changePassword();
-  });
+    const k = a.dataset.a;
+    if (k === 'out') logout(); else if (k === 'pw') changePassword(); else if (k === 'add') { document.body.classList.remove('nav-open'); enquiryForm(); }
+    else if (k === 'menu') document.body.classList.toggle('nav-open');
+  }));
   const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h;
   go(S.tab);
 }
+const RKEY = { enquiries: 'enq', orders: 'ord' };
+const PRESETS = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 3 months'], ['month', 'This month'], ['365', 'Last 12 months'], ['all', 'All time'], ['custom', 'Choose dates…']];
+function applyRange() {
+  const p = S.ranges[S.rkey]; S.to = today();
+  if (p === 'custom') { S.from = S.custom.from; S.to = S.custom.to; }
+  else if (p === 'all') S.from = '2024-01-01';
+  else if (p === 'month') S.from = S.to.slice(0, 8) + '01';
+  else S.from = addDays(S.to, -(+p - 1));
+}
 function go(tab) {
   S.tab = tab; history.replaceState(null, '', '#' + tab);
-  $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('.nav-item').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   clearInterval(S.liveTimer); if (S.map) { S.map.remove(); S.map = null; }
-  const v = $('#view'); v.innerHTML = '<div class="empty">Loading…</div>';
+  S.rkey = RKEY[tab] || 'main'; applyRange();
+  const v = $('#view'); v.innerHTML = '<div class="empty">Loading…</div>'; window.scrollTo(0, 0);
   ({ dashboard: viewDashboard, enquiries: viewEnquiries, orders: viewOrders, ads: viewAds, website: viewWebsite, keywords: viewKeywords, live: viewLive, team: viewTeam })[tab]()
     .catch(x => { v.innerHTML = `<div class="note">${esc(x.message)}</div>`; });
+  badges();
 }
 function rangeBar(title, extra = '') {
-  return `<div class="bar"><h2>${title}</h2>${extra}<div class="range">
-    ${[[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '12 months']].map(([n, l]) => `<button data-days="${n}"${S.preset === n ? ' class="on"' : ''}>${l}</button>`).join('')}
-    <input type="date" data-r="from" value="${S.from}"><span class="small">to</span><input type="date" data-r="to" value="${S.to}"></div></div>`;
+  const p = S.ranges[S.rkey];
+  return `<div class="bar"><h2>${title}</h2><div class="range"><select data-r="p" aria-label="Period">${opts(PRESETS, p)}</select>
+    ${p === 'custom' ? `<input type="date" data-r="from" value="${S.from}"><span class="small">to</span><input type="date" data-r="to" value="${S.to}">` : ''}</div>${extra}</div>`;
 }
 function wireRange(reload) {
-  $$('[data-days]').forEach(b => b.onclick = () => { S.preset = +b.dataset.days; S.to = today(); S.from = addDays(S.to, -(S.preset - 1)); reload(); });
-  $$('[data-r]').forEach(i => i.onchange = () => { if (!i.value) return; S[i.dataset.r] = i.value; S.preset = 0; reload(); });
+  const sel = $('[data-r="p"]'); if (sel) sel.onchange = () => { if (sel.value === 'custom') S.custom = { from: S.from, to: S.to }; S.ranges[S.rkey] = sel.value; applyRange(); reload(); };
+  $$('input[data-r]').forEach(i => i.onchange = () => { if (!i.value) return; S.custom[i.dataset.r] = i.value; applyRange(); reload(); });
 }
 async function badges() {
   try {
@@ -166,125 +202,156 @@ const barCell = (v, max) => `<div class="bar-in"><i style="width:${max ? Math.ma
 
 /* ================= DASHBOARD ================= */
 async function viewDashboard() {
-  const o = await api('lz_overview', { p_from: S.from, p_to: S.to });
+  const [o, due, recent] = await Promise.all([
+    api('lz_overview', { p_from: S.from, p_to: S.to }),
+    api('lz_enquiries_list', { p_f: { due: true, from: '2000-01-01' } }),
+    api('lz_enquiries_list', { p_f: { from: S.from, to: S.to } })
+  ]);
   const W = o.web || {}, C = o.crm || {}, SL = o.sales || {}, A = o.ads || {}; S.settings.aed_to_inr = o.rate;
   const spend = num(A.spend_inr) + num(A.spend_aed) * rate();
   const rev = num(SL.value_inr) + num(SL.value_aed) * rate();
   const coll = num(SL.collected_inr) + num(SL.collected_aed) * rate();
   const out = num(SL.outstanding_inr) + num(SL.outstanding_aed) * rate();
-  const tile = (k, v, s = '', cls = '') => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  const both = (i, a) => [num(i) ? money(i) : '', num(a) ? money(a, 'AED') : ''].filter(Boolean).join(' + ') || '—';
+  const both = (i, a) => [num(i) ? money(i) : '', num(a) ? money(a, 'AED') : ''].filter(Boolean).join(' + ');
+  const tile = (k, v, s = '', cls = '', go = '') => `<div class="tile ${cls}${go ? ' link' : ''}"${go ? ` data-go="${go}"` : ''}><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const td = today();
+  const row = e => `<div class="list-row" data-id="${esc(e.id)}"><div class="grow"><b>${esc(e.name)}</b><div class="small">${esc(e.phone || e.email || '')}${e.service ? ' · ' + esc(e.service) : ''}</div></div>
+    ${e.next_follow_up ? `<span class="small nowrap ${e.next_follow_up < td ? 'over' : 'due'}">${e.next_follow_up < td ? 'Overdue · ' : ''}${dshort(e.next_follow_up)}</span>` : `<span class="small nowrap">${dt(e.created_at)}</span>`}${pill(e.status)}</div>`;
   $('#view').innerHTML = rangeBar('Dashboard') + `
     <div class="tiles">
-      ${tile('Website visitors', fmtN(W.visitors), fmtN(W.pageviews) + ' page views')}
-      ${tile('Website actions', fmtN(num(W.whatsapp) + num(W.calls) + num(W.emails) + num(W.forms)), `${fmtN(W.whatsapp)} WhatsApp · ${fmtN(W.forms)} forms · ${fmtN(W.calls)} calls`)}
-      ${tile('Enquiries', fmtN(C.enquiries), `${fmtN(C.open)} open now · <span class="${C.due_followups ? 'due' : ''}">${fmtN(C.due_followups)} follow-ups due</span>`)}
-      ${tile('Orders', fmtN(SL.orders), 'Conversion ' + pct(SL.orders, C.enquiries), 'dark')}
-      ${tile('Order value', money(rev), both(SL.value_inr, SL.value_aed))}
-      ${tile('Collected', money(coll), both(SL.collected_inr, SL.collected_aed))}
-      ${tile('Outstanding (all time)', money(out), both(SL.outstanding_inr, SL.outstanding_aed))}
-      ${tile('Ad spend', money(spend), both(A.spend_inr, A.spend_aed))}
-      ${tile('Cost per enquiry', C.enquiries ? money(spend / C.enquiries) : '—', A.leads ? `Platform leads ${fmtN(A.leads)} · CPL ${money(spend / A.leads)}` : '')}
-      ${tile('Cost per order', SL.orders ? money(spend / SL.orders) : '—', spend ? 'Return on ad spend ' + (rev / spend).toFixed(1) + '×' : '', 'dark')}
+      ${tile('New enquiries', fmtN(C.enquiries), `${fmtN(C.open)} still open`, '', 'enquiries')}
+      ${tile('Follow-ups due', fmtN(due.length), due.length ? 'Need a call or message today' : 'All caught up', '', 'enquiries:due')}
+      ${tile('Orders', fmtN(SL.orders), C.enquiries ? pct(SL.orders, C.enquiries) + ' of enquiries' : '', 'dark', 'orders')}
+      ${tile('Sales value', money(rev), both(SL.value_inr, SL.value_aed))}
+      ${tile('Money received', money(coll), both(SL.collected_inr, SL.collected_aed))}
+      ${tile('Balance to collect', money(out), 'All open orders')}
+      ${tile('Ad expenses', money(spend), '', '', 'ads')}
+      ${tile('Cost per enquiry', C.enquiries && spend ? money(spend / C.enquiries) : '—', SL.orders && spend ? money(spend / SL.orders) + ' per order' : '')}
     </div>
-    <div class="card"><h3>Daily trend<span class="r">AED shown in ₹ at 1 AED = ₹${rate()}</span></h3><div class="pad">${dailyChart(o.daily || [])}</div></div>
     <div class="grid2">
-      <div class="card"><h3>Enquiries by source</h3>${table(['Source', 'Enquiries#', 'Converted#', 'Rate#'], (C.by_source || []).map(r => `<tr><td>${esc(r.source)}</td><td class="n">${r.n}</td><td class="n">${r.conv}</td><td class="n">${pct(r.conv, r.n)}</td></tr>`))}</div>
-      <div class="card"><h3>Enquiries by status</h3>${table(['Status', 'Count#', ''], (C.by_status || []).map(r => `<tr><td>${pill(r.status)}</td><td class="n">${r.n}</td><td style="width:40%">${barCell(r.n, C.enquiries)}</td></tr>`))}</div>
-      <div class="card"><h3>Sales by service</h3>${table(['Service', 'Orders#', 'Value (₹)#'], (SL.by_service || []).map(r => `<tr><td>${esc(r.service)}</td><td class="n">${r.n}</td><td class="n">${money(r.value_inr)}</td></tr>`))}</div>
-      <div class="card"><h3>Ad spend by platform</h3>${table(['Platform', 'Spend (₹)#', 'Leads#', 'Messages#', 'Cost / lead#'], (A.by_platform || []).map(r => `<tr><td>${esc(r.platform)}</td><td class="n">${money(r.spend_inr)}</td><td class="n">${fmtN(r.leads)}</td><td class="n">${fmtN(r.messages)}</td><td class="n">${num(r.leads) ? money(r.spend_inr / r.leads) : '—'}</td></tr>`))}</div>
-    </div>`;
-  wireRange(viewDashboard); badges();
+      <div class="card"><h3>Follow-ups due<span class="r">${due.length}</span></h3>${due.length ? due.slice(0, 8).map(row).join('') : '<div class="empty">No follow-ups due. Nice.</div>'}</div>
+      <div class="card"><h3>Latest enquiries<span class="r"><a href="#enquiries" data-go="enquiries">See all</a></span></h3>${recent.length ? recent.slice(0, 8).map(row).join('') : '<div class="empty">No enquiries in this period yet.</div>'}</div>
+    </div>
+    <div class="card"><h3>Visitors and enquiries per day<span class="r">${fmtN(W.visitors)} visitors · ${fmtN(W.whatsapp)} WhatsApp clicks · ${fmtN(W.forms)} website forms</span></h3><div class="pad">${dailyChart(o.daily || [])}</div></div>
+    <div class="grid3">
+      <div class="card"><h3>Where enquiries came from</h3>${table(['Source', 'Enquiries#', 'Orders#'], (C.by_source || []).map(r => `<tr><td>${esc(r.source)}</td><td class="n">${r.n}</td><td class="n">${r.conv}</td></tr>`))}</div>
+      <div class="card"><h3>Sales by service</h3>${table(['Service', 'Orders#', 'Value#'], (SL.by_service || []).map(r => `<tr><td>${esc(r.service)}</td><td class="n">${r.n}</td><td class="n">${money(r.value_inr)}</td></tr>`))}</div>
+      <div class="card"><h3>Ad expenses by platform</h3>${table(['Platform', 'Spent#', 'Leads#'], (A.by_platform || []).map(r => `<tr><td>${esc(r.platform)}</td><td class="n">${money(r.spend_inr)}</td><td class="n">${fmtN(r.leads)}</td></tr>`))}</div>
+    </div>
+    <p class="small">AED amounts are added to ₹ totals at 1 AED = ₹${rate()} (change it in Team & settings).</p>`;
+  wireRange(viewDashboard);
+  $$('[data-go]').forEach(el => el.onclick = ev => { ev.preventDefault(); const [t, f] = el.dataset.go.split(':'); if (t === 'enquiries') S.enqF.tab = f === 'due' ? 'due' : 'open'; go(t); });
+  $$('.list-row[data-id]').forEach(r => r.onclick = () => openEnquiry(r.dataset.id));
 }
 
 /* ================= ENQUIRIES ================= */
+const ENQ_TABS = [['open', 'Open'], ['New', 'New'], ['due', 'Follow-up due'], ['Converted', 'Converted'], ['Lost', 'Lost'], ['all', 'All']];
 async function viewEnquiries() {
   const F = S.enqF;
-  const rows = await api('lz_enquiries_list', { p_f: { ...F, from: S.from, to: S.to } });
-  const src = S.settings.sources || [];
+  const all = await api('lz_enquiries_list', { p_f: { from: S.from, to: S.to } });
   const td = today();
-  $('#view').innerHTML = rangeBar('Enquiries', `<button class="btn" data-a="new">+ New enquiry</button>`) + `
+  const isDue = e => e.next_follow_up && e.next_follow_up <= td && !['Converted', 'Lost'].includes(e.status);
+  const inTab = (e, t) => t === 'all' ? true : t === 'open' ? !['Converted', 'Lost'].includes(e.status) : t === 'due' ? isDue(e) : e.status === t;
+  const q = F.q.toLowerCase();
+  const rows = all.filter(e => inTab(e, F.tab) && (!F.source || e.source === F.source) && (!F.assigned || e.assigned_to === F.assigned) &&
+    (!q || [e.id, e.name, e.phone, e.email, e.city, e.service, e.message].join(' ').toLowerCase().includes(q)));
+  $('#view').innerHTML = rangeBar('Enquiries', `<button class="btn" data-a="new">+ Add enquiry</button>`) + `
+    <div class="stabs">${ENQ_TABS.map(([k, l]) => `<button data-t="${k}"${F.tab === k ? ' class="on"' : ''}>${l}<span class="c">${all.filter(e => inTab(e, k)).length}</span></button>`).join('')}</div>
     <div class="filters">
-      <input class="in q" placeholder="Search name, phone, email, city…" value="${esc(F.q)}" data-f="q">
-      <select class="in" data-f="status">${opts([['Open', 'Open (not converted / lost)'], ...ENQ_STATUSES], F.status, 'All statuses')}</select>
-      <select class="in" data-f="source">${opts(src, F.source, 'All sources')}</select>
+      <input class="in q" placeholder="Search by name, phone, email or city" value="${esc(F.q)}" data-f="q">
+      <select class="in" data-f="source">${opts(S.settings.sources || [], F.source, 'Any source')}</select>
       <select class="in" data-f="assigned">${opts(S.users.map(u => [u.id, u.name]), F.assigned, 'Anyone')}</select>
-      <label class="small nowrap"><input type="checkbox" data-f="due"${F.due ? ' checked' : ''}> Follow-up due</label>
-      <span class="small" style="margin-left:auto">${rows.length} shown</span>
     </div>
-    <div class="card">${table(['ID', 'Received', 'Name', 'Contact', 'Source', 'Service', 'Status', 'Follow-up', 'Owner', 'Last update'], rows.map(e => {
-      const due = e.next_follow_up && !['Converted', 'Lost'].includes(e.status) ? (e.next_follow_up < td ? 'over' : e.next_follow_up === td ? 'due' : '') : '';
-      return `<tr class="click" data-id="${esc(e.id)}"><td class="small">${esc(e.id)}</td><td class="nowrap small">${dt(e.created_at)}</td><td><b>${esc(e.name)}</b>${e.city ? `<div class="small">${esc(e.city)}</div>` : ''}</td>
-        <td class="small">${esc(e.phone || '')}${e.email ? `<div>${esc(e.email)}</div>` : ''}</td><td class="small">${esc(e.source)}${e.campaign ? `<div>${esc(e.campaign)}</div>` : ''}</td>
-        <td class="small">${esc(e.service || e.project_type || '')}</td><td>${pill(e.status)}${e.order_id ? `<div class="small">${esc(e.order_id)}</div>` : ''}</td>
-        <td class="nowrap small ${due}">${e.next_follow_up ? dshort(e.next_follow_up) : ''}</td><td class="small">${esc(e.assigned_name || '')}</td><td class="nowrap small">${dt(e.last_update)}</td></tr>`;
-    }), 'No enquiries match. Add one with “+ New enquiry”.')}</div>`;
-  wireRange(viewEnquiries); badges();
+    <div class="card">${table(['Name', 'Service', 'Source', 'Status', 'Follow-up', 'Received'], rows.map(e => {
+      const due = isDue(e) ? (e.next_follow_up < td ? 'over' : 'due') : '';
+      return `<tr class="click" data-id="${esc(e.id)}"><td><b>${esc(e.name)}</b><div class="small">${esc(e.phone || e.email || '')}${e.city ? ' · ' + esc(e.city) : ''}</div></td>
+        <td>${esc(e.service || e.project_type || '—')}</td><td>${esc(e.source)}</td><td>${pill(e.status)}</td>
+        <td class="nowrap ${due}">${e.next_follow_up && !['Converted', 'Lost'].includes(e.status) ? (e.next_follow_up < td ? 'Overdue · ' : '') + dshort(e.next_follow_up) : '<span class="small">—</span>'}</td>
+        <td class="nowrap small">${dt(e.created_at)}</td></tr>`;
+    }), all.length ? 'Nothing in this list.' : 'No enquiries yet. Click “+ Add enquiry” to add the first one.')}</div>`;
+  wireRange(viewEnquiries);
   $('[data-a="new"]').onclick = () => enquiryForm();
-  let t; $('[data-f="q"]').oninput = e => { clearTimeout(t); t = setTimeout(() => { F.q = e.target.value; viewEnquiries().then(() => { const q = $('[data-f="q"]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }); }, 350); };
-  ['status', 'source', 'assigned'].forEach(k => $(`[data-f="${k}"]`).onchange = e => { F[k] = e.target.value; viewEnquiries(); });
-  $('[data-f="due"]').onchange = e => { F.due = e.target.checked; viewEnquiries(); };
+  $$('[data-t]').forEach(b => b.onclick = () => { F.tab = b.dataset.t; viewEnquiries(); });
+  let t; $('[data-f="q"]').oninput = e => { clearTimeout(t); t = setTimeout(() => { F.q = e.target.value; viewEnquiries().then(() => { const i = $('[data-f="q"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 300); };
+  ['source', 'assigned'].forEach(k => $(`[data-f="${k}"]`).onchange = e => { F[k] = e.target.value; viewEnquiries(); });
   $$('tr[data-id]').forEach(r => r.onclick = () => openEnquiry(r.dataset.id));
 }
 function enquiryFields(e = {}) {
-  const sv = S.settings.services || [], src = S.settings.sources || [];
-  return `<div class="row"><label class="f"><span>Name *</span><input class="in" name="name" required value="${esc(e.name)}"></label>
-      <label class="f"><span>Phone / WhatsApp</span><input class="in" name="phone" inputmode="tel" value="${esc(e.phone)}"></label></div>
-    <div class="row"><label class="f"><span>Email</span><input class="in" name="email" type="email" value="${esc(e.email)}"></label>
-      <label class="f"><span>City</span><input class="in" name="city" value="${esc(e.city)}"></label></div>
-    <div class="row3"><label class="f"><span>Country</span><input class="in" name="country" value="${esc(e.country)}" list="lz-countries"></label>
-      <label class="f"><span>Source</span><select class="in" name="source">${opts(src, e.source || 'Manual')}</select></label>
-      <label class="f"><span>Campaign / ad</span><input class="in" name="campaign" value="${esc(e.campaign)}"></label></div>
-    <datalist id="lz-countries"><option>India</option><option>UAE</option><option>Saudi Arabia</option><option>Qatar</option><option>Oman</option><option>Kuwait</option><option>Bahrain</option></datalist>
-    <div class="row3"><label class="f"><span>Service</span><select class="in" name="service">${opts(sv, e.service, '—')}</select></label>
-      <label class="f"><span>Project type</span><select class="in" name="project_type">${opts(['Residential', 'Villa', 'Apartment', 'Commercial', 'Hospitality', 'Office', 'Landscape', 'Consultation'], e.project_type, '—')}</select></label>
-      <label class="f"><span>Budget</span><input class="in" name="budget" value="${esc(e.budget)}" placeholder="e.g. ₹5–8 lakh"></label></div>
-    <label class="f"><span>Requirement / notes</span><textarea class="in" name="message">${esc(e.message)}</textarea></label>
-    <div class="row3"><label class="f"><span>Status</span><select class="in" name="status">${opts(ENQ_STATUSES.filter(s => s !== 'Converted' || e.status === 'Converted'), e.status || 'New')}</select></label>
-      <label class="f"><span>Owner</span><select class="in" name="assigned_to">${opts(S.users.filter(u => u.active).map(u => [u.id, u.name]), e.assigned_to || S.me.id)}</select></label>
-      <label class="f"><span>Next follow-up</span><input class="in" type="date" name="next_follow_up" value="${esc(e.next_follow_up || '')}"></label></div>
-    ${e.id ? `<label class="f"><span>Lost reason (if lost)</span><input class="in" name="lost_reason" value="${esc(e.lost_reason)}"></label>` : `<label class="f"><span>Received on (leave empty for now)</span><input class="in" type="datetime-local" name="created_at"></label>`}`;
+  const sv = S.settings.services || [], src = S.settings.sources || [], edit = !!e.id;
+  const more = `
+      <div class="row"><label class="f"><span>Email</span><input class="in" name="email" type="email" value="${esc(e.email)}"></label>
+        <label class="f"><span>City</span><input class="in" name="city" value="${esc(e.city)}"></label></div>
+      <div class="row"><label class="f"><span>Country</span><input class="in" name="country" value="${esc(e.country)}" list="lz-countries"></label>
+        <label class="f"><span>Project type</span><select class="in" name="project_type">${opts(['Villa', 'Apartment', 'House', 'Commercial', 'Office', 'Hospitality', 'Landscape'], e.project_type, '—')}</select></label></div>
+      <datalist id="lz-countries"><option>India</option><option>UAE</option><option>Saudi Arabia</option><option>Qatar</option><option>Oman</option><option>Kuwait</option><option>Bahrain</option></datalist>
+      <div class="row"><label class="f"><span>Budget</span><input class="in" name="budget" value="${esc(e.budget)}" placeholder="e.g. ₹5–8 lakh"></label>
+        <label class="f"><span>Campaign / ad name</span><input class="in" name="campaign" value="${esc(e.campaign)}"></label></div>
+      <div class="row"><label class="f"><span>Handled by</span><select class="in" name="assigned_to">${opts(S.users.filter(u => u.active).map(u => [u.id, u.name]), e.assigned_to || S.me.id)}</select></label>
+        ${edit ? `<label class="f"><span>Status</span><select class="in" name="status">${opts(ENQ_STATUSES.filter(s => s !== 'Converted' || e.status === 'Converted'), e.status)}</select></label>`
+               : `<label class="f"><span>Received on <em>(if not today)</em></span><input class="in" type="datetime-local" name="created_at"></label>`}</div>`;
+  return `
+    <div class="row"><label class="f"><span>Client name *</span><input class="in" name="name" required value="${esc(e.name)}" placeholder="Full name"></label>
+      <label class="f"><span>Phone / WhatsApp</span><input class="in" name="phone" inputmode="tel" value="${esc(e.phone)}" placeholder="+91 or +971 …"></label></div>
+    <label class="f"><span>What do they need?</span></label>
+    <div class="chips" style="margin:-8px 0 14px">${sv.map(s => `<label><input type="radio" name="service" value="${esc(s)}"${e.service === s ? ' checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div>
+    <div class="row"><label class="f"><span>Where did they come from?</span><select class="in" name="source">${opts(src, e.source || 'WhatsApp')}</select></label>
+      <label class="f"><span>Next follow-up</span><input class="in" type="date" name="next_follow_up" value="${esc(edit ? (e.next_follow_up || '') : addDays(today(), 1))}"></label></div>
+    <label class="f"><span>Notes</span><textarea class="in" name="message" placeholder="Requirement, size, location, anything they said">${esc(e.message)}</textarea></label>
+    ${edit && e.status === 'Lost' ? `<label class="f"><span>Why was it lost?</span><input class="in" name="lost_reason" value="${esc(e.lost_reason)}"></label>` : ''}
+    <details class="more"${edit ? ' open' : ''}><summary>More details (optional)</summary>${more}</details>`;
 }
 function enquiryForm(e) {
-  modal(e ? 'Edit enquiry ' + e.id : 'New enquiry', `<form id="ef">${enquiryFields(e || {})}</form>`, async () => {
-    const d = formData($('#ef')); if (!d.name) throw new Error('Name is required.');
-    if (e) d.id = e.id; if (d.created_at) d.created_at = new Date(d.created_at).toISOString();
-    const r = await api('lz_enquiry_save', { p: d }); toast(e ? 'Saved' : 'Enquiry ' + r.id + ' added');
-    closeModal(); if (S.tab === 'enquiries') viewEnquiries(); openEnquiry(r.id);
-  }, e ? 'Save' : 'Add enquiry');
+  modal(e ? 'Edit enquiry' : 'Add enquiry', `<form id="ef">${enquiryFields(e || {})}</form>`, async () => {
+    const d = formData($('#ef')); if (!d.name) throw new Error('Please enter the client name.');
+    if (!d.service) d.service = '';
+    if (e) d.id = e.id; if (d.created_at) d.created_at = new Date(d.created_at).toISOString(); else delete d.created_at;
+    const r = await api('lz_enquiry_save', { p: d }); toast(e ? 'Saved' : 'Enquiry added');
+    closeModal(); if (['enquiries', 'dashboard'].includes(S.tab)) go(S.tab); else badges(); openEnquiry(r.id);
+  }, e ? 'Save changes' : 'Add enquiry');
 }
 async function openEnquiry(id) {
   drawer('<div class="empty">Loading…</div>');
   const r = await api('lz_enquiry_get', { p_id: id }), e = r.enquiry, wa = waLink(e.phone);
-  const m = e.meta || {};
-  drawer(`<div class="dh"><div><div class="small">${esc(e.id)} · ${dt(e.created_at)}</div><h4>${esc(e.name)}</h4><div style="margin-top:6px">${pill(e.status)} ${e.order_id ? `<a href="#" data-order="${esc(e.order_id)}" class="small">Order ${esc(e.order_id)} →</a>` : ''}</div></div><button class="x" data-close>×</button></div>
+  const m = e.meta || {}, closed = !!e.order_id;
+  drawer(`<div class="dh"><div><div class="small">${esc(e.id)} · ${esc(e.source)} · ${dt(e.created_at)}</div><h4>${esc(e.name)}</h4></div><button class="x" data-close aria-label="Close">×</button></div>
     <div class="db">
       <div class="quick">${wa ? `<a class="btn sm forest" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${e.phone ? `<a class="btn sm ghost" href="tel:${esc(e.phone)}">Call</a>` : ''}${e.email ? `<a class="btn sm ghost" href="mailto:${esc(e.email)}">Email</a>` : ''}
-        <button class="btn sm ghost" data-a="edit">Edit</button>${!e.order_id && can('admin', 'sales') ? `<button class="btn sm" data-a="convert">Convert to order</button>` : ''}${can('admin') && !e.order_id ? `<button class="btn link" data-a="del">Delete</button>` : ''}</div>
-      <div class="sec"><h5>Details</h5><dl class="kv">
-        <dt>Phone</dt><dd>${esc(e.phone || '—')}</dd><dt>Email</dt><dd>${esc(e.email || '—')}</dd><dt>Location</dt><dd>${esc([e.city, e.country].filter(Boolean).join(', ') || '—')}</dd>
-        <dt>Source</dt><dd>${esc(e.source)}${e.campaign ? ' · ' + esc(e.campaign) : ''}${m.src ? ` <span class="small">(${esc([m.src, m.med].filter(Boolean).join(' / '))}${m.term ? ' · “' + esc(m.term) + '”' : ''})</span>` : ''}</dd>
-        <dt>Service</dt><dd>${esc(e.service || '—')}${e.project_type ? ' · ' + esc(e.project_type) : ''}</dd><dt>Budget</dt><dd>${esc(e.budget || '—')}</dd>
-        <dt>Owner</dt><dd>${esc(e.assigned_name || '—')}</dd><dt>Next follow-up</dt><dd>${e.next_follow_up ? dshort(e.next_follow_up) : '—'}</dd>
-        ${e.lost_reason ? `<dt>Lost reason</dt><dd>${esc(e.lost_reason)}</dd>` : ''}
-        <dt>Requirement</dt><dd style="white-space:pre-wrap">${esc(e.message || '—')}</dd></dl></div>
+        ${!closed && can('admin', 'sales') ? `<button class="btn sm" data-a="convert">Convert to order</button>` : ''}
+        ${closed ? `<button class="btn sm" data-order="${esc(e.order_id)}">Open order ${esc(e.order_id)}</button>` : ''}</div>
+      <div class="sec"><h5>Status</h5><div class="statusbar">
+        <label class="f" style="margin:0"><span>Stage</span><select class="in" data-s="status"${closed ? ' disabled' : ''}>${opts(ENQ_STATUSES.filter(s => s !== 'Converted' || closed), e.status)}</select></label>
+        <label class="f" style="margin:0"><span>Next follow-up</span><input class="in" type="date" data-s="next" value="${esc(e.next_follow_up || '')}"></label></div></div>
       <div class="sec"><h5>Add an update</h5><form id="uf">
         <div class="chips" style="margin-bottom:10px">${UPDATE_KINDS.map(([k, l], i) => `<label><input type="radio" name="kind" value="${k}"${i === 0 ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
-        <label class="f"><textarea class="in" name="text" placeholder="What happened? e.g. Spoke to client, sending quote tomorrow"></textarea></label>
-        <div class="row"><label class="f"><span>Change status</span><select class="in" name="status">${opts(ENQ_STATUSES.filter(s => s !== 'Converted'), '', 'Keep: ' + e.status)}</select></label>
-          <label class="f"><span>Next follow-up</span><input class="in" type="date" name="next" value="${esc(e.next_follow_up || '')}"></label></div>
-        <button class="btn" type="submit">Save update</button><p class="err"></p></form></div>
-      <div class="sec"><h5>Timeline</h5><ul class="tl">${(r.log || []).map(l => `<li class="${l.kind === 'status' ? 'status' : ''}"><div class="m">${dt(l.at)} · ${esc(l.by || 'System')} · ${esc(l.kind)}</div><div style="white-space:pre-wrap">${esc(l.text || '')}</div></li>`).join('')}</ul></div>
-      ${r.journey ? `<div class="sec"><h5>Website visit before enquiring</h5>${table(['Time', 'Event', 'Page'], r.journey.map(j => `<tr><td class="small nowrap">${dt(j.at)}</td><td class="small">${esc(j.ev)}</td><td class="small">${esc(j.path || '')}</td></tr>`))}</div>` : ''}
+        <label class="f"><textarea class="in" name="text" placeholder="What happened? e.g. Called, sending the quote tomorrow"></textarea></label>
+        <button class="btn" type="submit">Save update</button><span class="err" style="margin-left:10px"></span></form></div>
+      <div class="sec"><h5>Details<span class="r"><button class="btn link" data-a="edit">Edit</button></span></h5><dl class="kv">
+        <dt>Phone</dt><dd>${esc(e.phone || '—')}</dd><dt>Email</dt><dd>${esc(e.email || '—')}</dd><dt>Location</dt><dd>${esc([e.city, e.country].filter(Boolean).join(', ') || '—')}</dd>
+        <dt>Needs</dt><dd>${esc(e.service || '—')}${e.project_type ? ' · ' + esc(e.project_type) : ''}</dd><dt>Budget</dt><dd>${esc(e.budget || '—')}</dd>
+        <dt>Came from</dt><dd>${esc(e.source)}${e.campaign ? ' · ' + esc(e.campaign) : ''}${m.term ? ` · searched “${esc(m.term)}”` : ''}</dd>
+        <dt>Handled by</dt><dd>${esc(e.assigned_name || '—')}</dd>${e.lost_reason ? `<dt>Lost because</dt><dd>${esc(e.lost_reason)}</dd>` : ''}
+        <dt>Notes</dt><dd style="white-space:pre-wrap">${esc(e.message || '—')}</dd></dl></div>
+      <div class="sec"><h5>History</h5><ul class="tl">${(r.log || []).map(l => `<li class="${l.kind === 'status' ? 'status' : ''}"><div class="m">${dt(l.at)} · ${esc(l.by || 'System')}${l.kind !== 'status' && l.kind !== 'system' ? ' · ' + esc((UPDATE_KINDS.find(k => k[0] === l.kind) || [, l.kind])[1]) : ''}</div><div style="white-space:pre-wrap">${esc(l.text || '')}</div></li>`).join('')}</ul></div>
+      ${r.journey ? `<div class="sec"><h5>Pages they viewed on the website</h5>${table(['Time', 'Page'], r.journey.filter(j => j.ev === 'page_view').map(j => `<tr><td class="small nowrap">${dt(j.at)}</td><td>${esc(j.path || '')}</td></tr>`))}</div>` : ''}
+      ${can('admin') && !closed ? `<button class="btn link" data-a="del">Delete this enquiry</button>` : ''}
     </div>`);
-  const D = $('#drawer');
+  const D = $('#drawer'), refresh = () => { openEnquiry(e.id); if (['enquiries', 'dashboard'].includes(S.tab)) go(S.tab); else badges(); };
   $('[data-a="edit"]', D).onclick = () => enquiryForm(e);
   const cv = $('[data-a="convert"]', D); if (cv) cv.onclick = () => convertForm(e);
-  const del = $('[data-a="del"]', D); if (del) del.onclick = async () => { if (!confirmBox('Delete enquiry ' + e.id + ' and its timeline?')) return; await api('lz_enquiry_delete', { p_id: e.id }); closeDrawer(); toast('Deleted'); go(S.tab); };
-  const ol = $('[data-order]', D); if (ol) ol.onclick = ev => { ev.preventDefault(); openOrder(ol.dataset.order); };
+  const del = $('[data-a="del"]', D); if (del) del.onclick = async () => { if (!confirmBox('Delete this enquiry and its history?')) return; await api('lz_enquiry_delete', { p_id: e.id }); closeDrawer(); toast('Deleted'); go(S.tab); };
+  const ol = $('[data-order]', D); if (ol) ol.onclick = () => openOrder(ol.dataset.order);
+  const st = $('[data-s="status"]', D);
+  st.onchange = async () => {
+    try {
+      if (st.value === 'Lost') { const why = window.prompt('Why was it lost? (optional)') || ''; await api('lz_enquiry_save', { p: { id: e.id, status: 'Lost', lost_reason: why } }); }
+      else await api('lz_enquiry_update', { p_id: e.id, p_kind: 'note', p_text: '', p_status: st.value, p_next: null });
+      toast('Status: ' + st.value); refresh();
+    } catch (x) { toast(x.message); }
+  };
+  $('[data-s="next"]', D).onchange = async ev => { await api('lz_enquiry_save', { p: { id: e.id, next_follow_up: ev.target.value } }); toast(ev.target.value ? 'Follow-up set for ' + dshort(ev.target.value) : 'Follow-up cleared'); refresh(); };
   $('#uf').onsubmit = async ev => {
-    ev.preventDefault(); const d = formData($('#uf')); if (!d.text && !d.status && d.next === (e.next_follow_up || '')) return;
-    try { await api('lz_enquiry_update', { p_id: e.id, p_kind: d.kind, p_text: d.text, p_status: d.status || null, p_next: d.next || null }); toast('Update saved'); openEnquiry(e.id); if (S.tab === 'enquiries' || S.tab === 'dashboard') go(S.tab); }
+    ev.preventDefault(); const d = formData($('#uf')); if (!d.text) { $('#uf .err').textContent = 'Write what happened first.'; return; }
+    try { await api('lz_enquiry_update', { p_id: e.id, p_kind: d.kind, p_text: d.text, p_status: null, p_next: null }); toast('Update saved'); refresh(); }
     catch (x) { $('#uf .err').textContent = x.message; }
   };
 }
@@ -394,13 +461,13 @@ async function viewAds() {
   const tot = rows.reduce((a, r) => { a.inr += toINR(r.amount, r.currency); a.leads += num(r.leads); a.msg += num(r.messages); return a; }, { inr: 0, leads: 0, msg: 0 });
   const enq = num(ov.crm && ov.crm.enquiries), ord = num(ov.sales && ov.sales.orders);
   const edit = can('admin', 'marketing');
-  $('#view').innerHTML = rangeBar('Ad spend') + `
+  $('#view').innerHTML = rangeBar('Ad expenses') + `
     <div class="tiles"><div class="tile"><div class="k">Total spend</div><div class="v">${money(tot.inr)}</div><div class="s">AED converted at ₹${rate()}</div></div>
       <div class="tile"><div class="k">Platform leads</div><div class="v">${fmtN(tot.leads)}</div><div class="s">${tot.leads ? 'CPL ' + money(tot.inr / tot.leads) : ''}</div></div>
       <div class="tile"><div class="k">Messages</div><div class="v">${fmtN(tot.msg)}</div><div class="s">${tot.msg ? money(tot.inr / tot.msg) + ' per message' : ''}</div></div>
       <div class="tile"><div class="k">CRM enquiries</div><div class="v">${fmtN(enq)}</div><div class="s">${enq ? money(tot.inr / enq) + ' per enquiry' : ''}</div></div>
       <div class="tile dark"><div class="k">Orders</div><div class="v">${fmtN(ord)}</div><div class="s">${ord ? money(tot.inr / ord) + ' per order' : ''}</div></div></div>
-    ${edit ? `<div class="card"><h3>Add spend</h3><form id="af" class="pad"><div class="row3">
+    ${edit ? `<div class="card"><h3>Add an ad expense</h3><form id="af" class="pad"><div class="row3">
         <label class="f"><span>Date</span><input class="in" type="date" name="date" value="${today()}"></label>
         <label class="f"><span>Platform</span><select class="in" name="platform">${opts(PLATFORMS, 'Meta')}</select></label>
         <label class="f"><span>Campaign</span><input class="in" name="campaign" list="lz-camps" placeholder="e.g. 3D design offer"></label></div>
@@ -409,7 +476,7 @@ async function viewAds() {
         <label class="f"><span>Leads (from ads manager)</span><input class="in" name="leads" inputmode="numeric" value="0"></label>
         <label class="f"><span>Messages / chats</span><input class="in" name="messages" inputmode="numeric" value="0"></label></div>
       <label class="f"><input class="in" name="note" placeholder="Note (optional)"></label><input type="hidden" name="id" value="">
-      <button class="btn" type="submit">Save spend</button> <button class="btn link" type="reset">Clear</button><p class="err"></p></form></div>` : ''}
+      <button class="btn" type="submit">Save expense</button> <button class="btn link" type="reset">Clear</button><p class="err"></p></form></div>` : ''}
     <div class="grid2"><div class="card"><h3>By platform</h3>${table(['Platform', 'Spend (₹)#', 'Leads#', 'CPL#'], (ov.ads.by_platform || []).map(r => `<tr><td>${esc(r.platform)}</td><td class="n">${money(r.spend_inr)}</td><td class="n">${fmtN(r.leads)}</td><td class="n">${num(r.leads) ? money(r.spend_inr / r.leads) : '—'}</td></tr>`))}</div>
       <div class="card"><h3>By campaign</h3>${table(['Campaign', 'Spend (₹)#', 'Leads#', 'CPL#'], (ov.ads.by_campaign || []).map(r => `<tr><td>${esc(r.campaign)}<div class="small">${esc(r.platform)}</div></td><td class="n">${money(r.spend_inr)}</td><td class="n">${fmtN(r.leads)}</td><td class="n">${num(r.leads) ? money(r.spend_inr / r.leads) : '—'}</td></tr>`))}</div></div>
     <div class="card"><h3>Entries<span class="r">${rows.length}</span></h3>${table(['Date', 'Platform', 'Campaign', 'Amount#', 'Leads#', 'Messages#', 'Note', 'By', ''], rows.map(r => `<tr><td class="nowrap small">${dshort(r.date)}</td><td>${esc(r.platform)}</td><td class="small">${esc(r.campaign || '')}</td>
@@ -418,7 +485,7 @@ async function viewAds() {
   wireRange(viewAds);
   const f = $('#af');
   if (f) {
-    f.onsubmit = async e => { e.preventDefault(); try { await api('lz_ad_save', { p: formData(f) }); toast('Spend saved'); viewAds(); } catch (x) { $('.err', f).textContent = x.message; } };
+    f.onsubmit = async e => { e.preventDefault(); try { await api('lz_ad_save', { p: formData(f) }); toast('Expense saved'); viewAds(); } catch (x) { $('.err', f).textContent = x.message; } };
     $$('[data-edit]').forEach(b => b.onclick = () => {
       const r = rows.find(x => String(x.id) === b.dataset.edit); ['date', 'platform', 'campaign', 'currency', 'amount', 'leads', 'messages', 'note', 'id'].forEach(k => { f.elements[k].value = r[k] ?? ''; });
       $('button[type="submit"]', f).textContent = 'Update entry'; f.scrollIntoView({ behavior: 'smooth' });
@@ -434,7 +501,7 @@ async function viewWebsite() {
   const list = (title, arr) => `<div class="card"><h3>${title}</h3>${table(['', 'Sessions#', 'Share#'], (arr || []).map(r => `<tr><td>${esc(r.k)}</td><td class="n">${r.n}</td><td class="n">${pct(r.n, n)}</td></tr>`))}</div>`;
   const heat = () => { const H = {}; let mx = 1; (I.hours || []).forEach(r => { H[r.d + '-' + r.h] = r.n; mx = Math.max(mx, r.n); });
     return `<div class="tw pad"><table class="heat"><tr><th></th>${[...Array(24)].map((_, h) => `<th>${h % 3 === 0 ? h : ''}</th>`).join('')}</tr>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => `<tr><th>${d}</th>${[...Array(24)].map((_, h) => { const v = H[(i + 1) + '-' + h] || 0; return `<td title="${d} ${h}:00 · ${v} sessions" style="background:${v ? `rgba(53,59,42,${(.12 + .88 * v / mx).toFixed(2)})` : '#f4efe6'}"></td>`; }).join('')}</tr>`).join('')}</table><div class="small" style="margin-top:6px">Dubai time</div></div>`; };
-  $('#view').innerHTML = rangeBar('Website') + `
+  $('#view').innerHTML = rangeBar('Website visitors') + `
     <div class="tiles"><div class="tile"><div class="k">Sessions</div><div class="v">${fmtN(K.sessions)}</div></div>
       <div class="tile"><div class="k">Users</div><div class="v">${fmtN(K.users)}</div><div class="s">${fmtN(K.new_users)} new</div></div>
       <div class="tile"><div class="k">Engaged sessions</div><div class="v">${pct(K.engaged, n)}</div><div class="s">10s+ or 2+ pages or an action</div></div>
@@ -485,7 +552,7 @@ async function viewKeywords() {
 
 /* ================= LIVE ================= */
 async function viewLive() {
-  $('#view').innerHTML = rangeBar('Live & map') + `<div class="tiles"><div class="tile dark"><div class="k">On the site now</div><div class="v" id="lc">—</div><div class="s">last 5 minutes · refreshes every 20s</div></div></div>
+  $('#view').innerHTML = rangeBar('Live map') + `<div class="tiles"><div class="tile dark"><div class="k">On the site now</div><div class="v" id="lc">—</div><div class="s">last 5 minutes · refreshes every 20s</div></div></div>
     <div class="card"><h3>Visitor map<span class="r" id="lm"></span></h3><div id="map"></div></div><div class="card"><h3>Active now</h3><div id="ll"></div></div>`;
   wireRange(viewLive);
   const draw = async () => {
@@ -510,7 +577,7 @@ async function viewLive() {
 async function viewTeam() {
   const users = await api('lz_users_list'); await loadSettings();
   const st = S.settings;
-  $('#view').innerHTML = `<div class="bar"><h2>Team & settings</h2><button class="btn" data-a="add">+ Add login</button></div>
+  $('#view').innerHTML = `<div class="bar"><h2>Team & settings</h2><button class="btn" data-a="addu">+ Add team member</button></div>
     <div class="card"><h3>Logins</h3>${table(['Name', 'Username', 'Role', 'Status', 'Last sign-in', ''], users.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.username)}</td><td>${esc(u.role)}</td>
       <td>${u.active ? 'Active' : '<span class="small">Disabled</span>'}${u.must_change_pw ? '<div class="small">must change password</div>' : ''}</td><td class="small">${u.last_login ? dt(u.last_login) : 'never'}</td>
       <td><button class="btn link" data-u="${esc(u.id)}">Edit</button></td></tr>`))}
@@ -522,7 +589,7 @@ async function viewTeam() {
       Meta ads: <code>?utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign={{campaign.name}}&amp;utm_content={{ad.name}}</code><br><br>
       Google ads: <code>?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign={campaignid}&amp;utm_term={keyword}</code><br><br>
       Instagram bio: <code>https://www.liveeze.com/?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=bio</code></div></div>`;
-  $('[data-a="add"]').onclick = () => userForm();
+  $('[data-a="addu"]').onclick = () => userForm();
   $$('[data-u]').forEach(b => b.onclick = () => userForm(users.find(u => u.id === b.dataset.u)));
   $('#rf').onsubmit = async e => { e.preventDefault(); const v = num(formData(e.target).rate); if (!v) return; await api('lz_settings_save', { p_key: 'aed_to_inr', p_value: v }); S.settings.aed_to_inr = v; toast('Rate saved'); };
   $('#lf').onsubmit = async e => { e.preventDefault(); const d = formData(e.target), sp = s => s.split('\n').map(x => x.trim()).filter(Boolean);
