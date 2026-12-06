@@ -4,7 +4,10 @@
 'use strict';
 const SUPA = 'https://ojshkwpvkzrkiwannqkk.supabase.co';
 const KEY = 'sb_publishable_m8RvHOepsDfqbMQxLDH_NA_qfv6Vc5G';
-const ENQ_STATUSES = ['New', 'Contacted', 'Follow-up', 'Meeting', 'Quotation sent', 'Negotiation', 'Converted', 'Lost'];
+const DEFAULT_STAGES = ['New', 'No answer', 'Call back later', 'Contacted', 'Hot lead', 'Warm lead', 'Cold lead', 'Follow-up', 'Meeting fixed', 'Site visit', 'Quotation sent', 'Negotiation', 'Converted', 'Not interested', 'Wrong number', 'Lost'];
+const CLOSED = ['Converted', 'Lost', 'Not interested', 'Wrong number', 'Junk'];
+const stages = () => { const l = (S.settings && S.settings.enq_statuses) || DEFAULT_STAGES; return l.includes('Converted') ? l : [...l, 'Converted']; };
+const isClosed = st => CLOSED.includes(st);
 const ORD_STATUSES = ['Confirmed', 'In design', 'Draft shared', 'Revisions', 'Delivered', 'Completed', 'On hold', 'Cancelled'];
 const PLATFORMS = ['Meta', 'Instagram', 'Facebook', 'Google Ads', 'YouTube', 'LinkedIn', 'TikTok', 'Snapchat', 'Other'];
 const METHODS = ['Bank transfer', 'UPI', 'Cash', 'Card', 'Cheque', 'Payment link', 'Other'];
@@ -248,13 +251,13 @@ async function viewDashboard() {
 }
 
 /* ================= ENQUIRIES ================= */
-const ENQ_TABS = [['open', 'Open'], ['New', 'New'], ['due', 'Follow-up due'], ['Converted', 'Converted'], ['Lost', 'Lost'], ['all', 'All']];
+const ENQ_TABS = [['open', 'Open'], ['New', 'New'], ['Hot lead', 'Hot leads'], ['due', 'Follow-up due'], ['No answer', 'No answer'], ['Converted', 'Converted'], ['closed', 'Closed / lost'], ['all', 'All']];
 async function viewEnquiries() {
   const F = S.enqF;
   const all = await api('lz_enquiries_list', { p_f: { from: S.from, to: S.to } });
   const td = today();
-  const isDue = e => e.next_follow_up && e.next_follow_up <= td && !['Converted', 'Lost'].includes(e.status);
-  const inTab = (e, t) => t === 'all' ? true : t === 'open' ? !['Converted', 'Lost'].includes(e.status) : t === 'due' ? isDue(e) : e.status === t;
+  const isDue = e => e.next_follow_up && e.next_follow_up <= td && !isClosed(e.status);
+  const inTab = (e, t) => t === 'all' ? true : t === 'open' ? !isClosed(e.status) : t === 'due' ? isDue(e) : t === 'closed' ? isClosed(e.status) && e.status !== 'Converted' : e.status === t;
   const q = F.q.toLowerCase();
   const rows = all.filter(e => inTab(e, F.tab) && (!F.source || e.source === F.source) && (!F.assigned || e.assigned_to === F.assigned) &&
     (!q || [e.id, e.name, e.phone, e.email, e.city, e.service, e.message].join(' ').toLowerCase().includes(q)));
@@ -269,7 +272,7 @@ async function viewEnquiries() {
       const due = isDue(e) ? (e.next_follow_up < td ? 'over' : 'due') : '';
       return `<tr class="click" data-id="${esc(e.id)}"><td><b>${esc(e.name)}</b><div class="small">${esc(e.phone || e.email || '')}${e.city ? ' · ' + esc(e.city) : ''}</div></td>
         <td>${esc(e.service || e.project_type || '—')}</td><td>${esc(e.source)}</td><td>${pill(e.status)}</td>
-        <td class="nowrap ${due}">${e.next_follow_up && !['Converted', 'Lost'].includes(e.status) ? (e.next_follow_up < td ? 'Overdue · ' : '') + dshort(e.next_follow_up) : '<span class="small">—</span>'}</td>
+        <td class="nowrap ${due}">${e.next_follow_up && !isClosed(e.status) ? (e.next_follow_up < td ? 'Overdue · ' : '') + dshort(e.next_follow_up) : '<span class="small">—</span>'}</td>
         <td class="nowrap small">${dt(e.created_at)}</td></tr>`;
     }), all.length ? 'Nothing in this list.' : 'No enquiries yet. Click “+ Add enquiry” to add the first one.')}</div>`;
   wireRange(viewEnquiries);
@@ -290,13 +293,14 @@ function enquiryFields(e = {}) {
       <div class="row"><label class="f"><span>Budget</span><input class="in" name="budget" value="${esc(e.budget)}" placeholder="e.g. ₹5–8 lakh"></label>
         <label class="f"><span>Campaign / ad name</span><input class="in" name="campaign" value="${esc(e.campaign)}"></label></div>
       <div class="row"><label class="f"><span>Handled by</span><select class="in" name="assigned_to">${opts(S.users.filter(u => u.active).map(u => [u.id, u.name]), e.assigned_to || S.me.id)}</select></label>
-        ${edit ? `<label class="f"><span>Status</span><select class="in" name="status">${opts(ENQ_STATUSES.filter(s => s !== 'Converted' || e.status === 'Converted'), e.status)}</select></label>`
+        ${edit ? `<label class="f"><span>Status</span><select class="in" name="status">${opts(stages().filter(s => s !== 'Converted' || e.status === 'Converted'), e.status)}</select></label>`
                : `<label class="f"><span>Received on <em>(if not today)</em></span><input class="in" type="date" name="created_at"></label>`}</div>`;
   return `
     <div class="row"><label class="f"><span>Client name *</span><input class="in" name="name" required value="${esc(e.name)}" placeholder="Full name"></label>
       <label class="f"><span>Phone / WhatsApp</span><input class="in" name="phone" inputmode="tel" value="${esc(e.phone)}" placeholder="+91 or +971 …"></label></div>
     <label class="f"><span>What do they need?</span></label>
     <div class="chips" style="margin:-8px 0 14px">${sv.map(s => `<label><input type="radio" name="service" value="${esc(s)}"${e.service === s ? ' checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div>
+    ${edit ? '' : `<label class="f"><span>Lead type</span></label><div class="chips" style="margin:-8px 0 14px">${['New', 'Hot lead', 'Warm lead', 'Cold lead', 'No answer', 'Call back later'].filter(x => stages().includes(x)).map((x, i) => `<label><input type="radio" name="status" value="${esc(x)}"${i === 0 ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`}
     <div class="row"><label class="f"><span>Where did they come from?</span><select class="in" name="source">${opts(src, e.source || 'WhatsApp')}</select></label>
       <label class="f"><span>Next follow-up</span><input class="in" type="date" name="next_follow_up" value="${esc(edit ? (e.next_follow_up || '') : addDays(today(), 1))}"></label></div>
     <label class="f"><span>Notes</span><textarea class="in" name="message" placeholder="Requirement, size, location, anything they said">${esc(e.message)}</textarea></label>
@@ -321,9 +325,9 @@ async function openEnquiry(id) {
       <div class="quick">${wa ? `<a class="btn sm forest" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${e.phone ? `<a class="btn sm ghost" href="tel:${esc(e.phone)}">Call</a>` : ''}${e.email ? `<a class="btn sm ghost" href="mailto:${esc(e.email)}">Email</a>` : ''}
         ${!closed && can('admin', 'sales') ? `<button class="btn sm" data-a="convert">Convert to order</button>` : ''}
         ${closed ? `<button class="btn sm" data-order="${esc(e.order_id)}">Open order ${esc(e.order_id)}</button>` : ''}</div>
-      <div class="sec"><h5>Status</h5><div class="statusbar">
-        <label class="f" style="margin:0"><span>Stage</span><select class="in" data-s="status"${closed ? ' disabled' : ''}>${opts(ENQ_STATUSES.filter(s => s !== 'Converted' || closed), e.status)}</select></label>
-        <label class="f" style="margin:0"><span>Next follow-up</span><input class="in" type="date" data-s="next" value="${esc(e.next_follow_up || '')}"></label></div></div>
+      <div class="sec"><h5>Stage ${pill(e.status)}</h5>${closed ? '<div class="small">Converted to an order.</div>' : `<div class="chips stage-chips">${stages().filter(x => x !== 'Converted').map(x => `<label><input type="radio" name="stage" value="${esc(x)}"${x === e.status ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`}</div>
+      <div class="sec"><h5>Next follow-up</h5><div class="quick" style="margin-bottom:10px">${[['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7], ['In 2 weeks', 14]].map(([l, n]) => `<button class="btn sm ghost" data-fu="${addDays(today(), n)}">${l}</button>`).join('')}</div>
+        <div style="max-width:260px"><input class="in" type="date" data-s="next" value="${esc(e.next_follow_up || '')}"></div></div>
       <div class="sec"><h5>Add an update</h5><form id="uf">
         <div class="chips" style="margin-bottom:10px">${UPDATE_KINDS.map(([k, l], i) => `<label><input type="radio" name="kind" value="${k}"${i === 0 ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
         <label class="f"><textarea class="in" name="text" placeholder="What happened? e.g. Called, sending the quote tomorrow"></textarea></label>
@@ -343,15 +347,19 @@ async function openEnquiry(id) {
   const cv = $('[data-a="convert"]', D); if (cv) cv.onclick = () => convertForm(e);
   const del = $('[data-a="del"]', D); if (del) del.onclick = async () => { if (!confirmBox('Delete this enquiry and its history?')) return; await api('lz_enquiry_delete', { p_id: e.id }); closeDrawer(); toast('Deleted'); go(S.tab); };
   const ol = $('[data-order]', D); if (ol) ol.onclick = () => openOrder(ol.dataset.order);
-  const st = $('[data-s="status"]', D);
-  st.onchange = async () => {
+  const setNext = async (v, quiet) => { await api('lz_enquiry_save', { p: { id: e.id, next_follow_up: v } }); if (!quiet) toast(v ? 'Follow-up set for ' + dshort(v) : 'Follow-up cleared'); };
+  $$('input[name="stage"]', D).forEach(r => r.onchange = async () => {
+    const v = r.value;
     try {
-      if (st.value === 'Lost') { const why = window.prompt('Why was it lost? (optional)') || ''; await api('lz_enquiry_save', { p: { id: e.id, status: 'Lost', lost_reason: why } }); }
-      else await api('lz_enquiry_update', { p_id: e.id, p_kind: 'note', p_text: '', p_status: st.value, p_next: null });
-      toast('Status: ' + st.value); refresh();
+      if (['Lost', 'Not interested', 'Wrong number'].includes(v)) { const why = v === 'Wrong number' ? '' : (window.prompt('Reason (optional)') || ''); await api('lz_enquiry_save', { p: { id: e.id, status: v, lost_reason: why, next_follow_up: '' } }); }
+      else await api('lz_enquiry_update', { p_id: e.id, p_kind: 'note', p_text: '', p_status: v, p_next: null });
+      let msg = 'Stage: ' + v;
+      if (['No answer', 'Call back later'].includes(v) && !(e.next_follow_up && e.next_follow_up > today())) { await setNext(addDays(today(), 1), true); msg += ' · follow-up tomorrow'; }
+      toast(msg); refresh();
     } catch (x) { toast(x.message); }
-  };
-  $('[data-s="next"]', D).onchange = async ev => { await api('lz_enquiry_save', { p: { id: e.id, next_follow_up: ev.target.value } }); toast(ev.target.value ? 'Follow-up set for ' + dshort(ev.target.value) : 'Follow-up cleared'); refresh(); };
+  });
+  $$('[data-fu]', D).forEach(b => b.onclick = async () => { await setNext(b.dataset.fu); refresh(); });
+  $('[data-s="next"]', D).onchange = async ev => { await setNext(ev.target.value); refresh(); };
   $('#uf').onsubmit = async ev => {
     ev.preventDefault(); const d = formData($('#uf')); if (!d.text) { $('#uf .err').textContent = 'Write what happened first.'; return; }
     try { await api('lz_enquiry_update', { p_id: e.id, p_kind: d.kind, p_text: d.text, p_status: null, p_next: null }); toast('Update saved'); refresh(); }
@@ -616,7 +624,9 @@ async function viewTeam() {
       <div class="pad small">When a payment is added, the team picks which of these accounts received it.</div></div>
     <div class="grid2"><div class="card"><h3>Currency</h3><form id="rf" class="pad"><label class="f"><span>1 AED = how many ₹ (used to combine totals)</span><input class="in" name="rate" inputmode="decimal" value="${esc(st.aed_to_inr)}"></label><button class="btn">Save rate</button></form></div>
       <div class="card"><h3>Lists</h3><form id="lf" class="pad"><label class="f"><span>Services (one per line)</span><textarea class="in" name="services" rows="7">${esc((st.services || []).join('\n'))}</textarea></label>
-        <label class="f"><span>Enquiry sources (one per line)</span><textarea class="in" name="sources" rows="7">${esc((st.sources || []).join('\n'))}</textarea></label><button class="btn">Save lists</button></form></div></div>
+        <label class="f"><span>Enquiry sources (one per line)</span><textarea class="in" name="sources" rows="7">${esc((st.sources || []).join('\n'))}</textarea></label>
+        <label class="f"><span>Enquiry stages (one per line, in order)</span><textarea class="in" name="enq_statuses" rows="10">${esc(stages().join('\n'))}</textarea></label>
+        <p class="small" style="margin-top:-6px">“Converted”, “Lost”, “Not interested” and “Wrong number” close an enquiry. “No answer” and “Call back later” set a follow-up for tomorrow.</p><button class="btn">Save lists</button></form></div></div>
     <div class="card"><h3>Tracking links for ads</h3><div class="pad small">Add these to the end of ad and bio links so the dashboard can tell which campaign brought each visitor and enquiry:<br><br>
       Meta ads: <code>?utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign={{campaign.name}}&amp;utm_content={{ad.name}}</code><br><br>
       Google ads: <code>?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign={campaignid}&amp;utm_term={keyword}</code><br><br>
@@ -627,7 +637,7 @@ async function viewTeam() {
   $$('[data-acc]').forEach(b => b.onclick = () => accountForm(S.accounts.find(a => String(a.id) === b.dataset.acc)));
   $('#rf').onsubmit = async e => { e.preventDefault(); const v = num(formData(e.target).rate); if (!v) return; await api('lz_settings_save', { p_key: 'aed_to_inr', p_value: v }); S.settings.aed_to_inr = v; toast('Rate saved'); };
   $('#lf').onsubmit = async e => { e.preventDefault(); const d = formData(e.target), sp = s => s.split('\n').map(x => x.trim()).filter(Boolean);
-    await api('lz_settings_save', { p_key: 'services', p_value: sp(d.services) }); await api('lz_settings_save', { p_key: 'sources', p_value: sp(d.sources) }); await loadSettings(); toast('Lists saved'); };
+    await api('lz_settings_save', { p_key: 'services', p_value: sp(d.services) }); await api('lz_settings_save', { p_key: 'sources', p_value: sp(d.sources) }); await api('lz_settings_save', { p_key: 'enq_statuses', p_value: sp(d.enq_statuses) }); await loadSettings(); toast('Lists saved'); };
 }
 function accountForm(a) {
   modal(a ? 'Edit account' : 'Add account', `<form id="acf"><label class="f"><span>Account name *</span><input class="in" name="name" value="${esc(a?.name)}" placeholder="e.g. Indian account, Dubai account, HDFC current" required></label>

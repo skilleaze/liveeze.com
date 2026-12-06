@@ -216,3 +216,14 @@ dl.kv dd{margin:0}
 .cal-f{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .cal-f button{flex:1;border:1px solid var(--line);background:var(--white);border-radius:6px;padding:6px 0;cursor:pointer;font-size:12px}
 .cal-f button:hover{border-color:var(--beige);background:var(--sand)}
+
+/* enquiry stages */
+.st-Hot{background:var(--charcoal);color:var(--sand);box-shadow:inset 0 0 0 1px var(--beige)}
+.st-Hot:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--beige);margin-right:6px;vertical-align:1px}
+.st-Warm{background:var(--beige)}
+.st-Cold{background:#eeeae4;color:var(--muted)}
+.st-No,.st-Call{background:var(--white);box-shadow:inset 0 0 0 1px var(--stone)}
+.st-Site{background:#efe6d8}
+.st-Not,.st-Wrong,.st-Junk{background:#eeeae4;color:var(--muted);text-decoration:line-through}
+.st-New{background:var(--sand);color:var(--charcoal);box-shadow:inset 0 0 0 1px var(--beige)}
+.stage-chips span{font-size:13px}
