@@ -15,7 +15,7 @@ const ERR = {
   WRONG_PASSWORD: 'Current password is wrong.', ALREADY_SET_UP: 'The owner account already exists. Please sign in.',
   ALREADY_CONVERTED: 'This enquiry is already converted.', HAS_ORDER: 'Delete the order first.',
   NAME_REQUIRED: 'Name is required.', AMOUNT_REQUIRED: 'Enter an amount.', PASSWORD_REQUIRED: 'Set a password for the new login.',
-  CANNOT_DEMOTE_SELF: 'You cannot remove your own admin access.', NOT_FOUND: 'Not found.'
+  CANNOT_DEMOTE_SELF: 'You cannot remove your own admin access.', NOT_FOUND: 'Not found.', ACCOUNT_REQUIRED: 'Choose the account the money went into.'
 };
 
 /* ---------- helpers ---------- */
@@ -105,7 +105,7 @@ async function logout(expired) {
 }
 async function loadSettings() {
   const r = await api('lz_settings_get');
-  S.settings = r.settings || {}; S.users = r.users || []; S.me = r.me || S.me;
+  S.settings = r.settings || {}; S.users = r.users || []; S.accounts = r.accounts || []; S.me = r.me || S.me;
 }
 
 /* ---------- shell: left sidebar ---------- */
@@ -202,10 +202,12 @@ const barCell = (v, max) => `<div class="bar-in"><i style="width:${max ? Math.ma
 
 /* ================= DASHBOARD ================= */
 async function viewDashboard() {
-  const [o, due, recent] = await Promise.all([
+  const [o, due, recent, accs] = await Promise.all([
     api('lz_overview', { p_from: S.from, p_to: S.to }),
+    
     api('lz_enquiries_list', { p_f: { due: true, from: '2000-01-01' } }),
-    api('lz_enquiries_list', { p_f: { from: S.from, to: S.to } })
+    api('lz_enquiries_list', { p_f: { from: S.from, to: S.to } }),
+    api('lz_accounts_summary', { p_from: S.from, p_to: S.to })
   ]);
   const W = o.web || {}, C = o.crm || {}, SL = o.sales || {}, A = o.ads || {}; S.settings.aed_to_inr = o.rate;
   const spend = num(A.spend_inr) + num(A.spend_aed) * rate();
@@ -223,8 +225,8 @@ async function viewDashboard() {
       ${tile('Follow-ups due', fmtN(due.length), due.length ? 'Need a call or message today' : 'All caught up', '', 'enquiries:due')}
       ${tile('Orders', fmtN(SL.orders), C.enquiries ? pct(SL.orders, C.enquiries) + ' of enquiries' : '', 'dark', 'orders')}
       ${tile('Sales value', money(rev), both(SL.value_inr, SL.value_aed))}
-      ${tile('Money received', money(coll), both(SL.collected_inr, SL.collected_aed))}
-      ${tile('Balance to collect', money(out), 'All open orders')}
+      ${tile('Collected', money(coll), both(SL.collected_inr, SL.collected_aed))}
+      ${tile('Pending payments', money(out), 'Still to collect on all orders', '', 'orders:pending')}
       ${tile('Ad expenses', money(spend), '', '', 'ads')}
       ${tile('Cost per enquiry', C.enquiries && spend ? money(spend / C.enquiries) : '—', SL.orders && spend ? money(spend / SL.orders) + ' per order' : '')}
     </div>
@@ -232,6 +234,7 @@ async function viewDashboard() {
       <div class="card"><h3>Follow-ups due<span class="r">${due.length}</span></h3>${due.length ? due.slice(0, 8).map(row).join('') : '<div class="empty">No follow-ups due. Nice.</div>'}</div>
       <div class="card"><h3>Latest enquiries<span class="r"><a href="#enquiries" data-go="enquiries">See all</a></span></h3>${recent.length ? recent.slice(0, 8).map(row).join('') : '<div class="empty">No enquiries in this period yet.</div>'}</div>
     </div>
+    <div class="card"><h3>Money received by account<span class="r">this period</span></h3>${table(['Account', 'Payments#', 'Received#'], (accs || []).filter(a => a.n || a.active).map(a => `<tr><td><b>${esc(a.name)}</b></td><td class="n">${a.n}</td><td class="n">${[num(a.period_inr) ? money(a.period_inr) : '', num(a.period_aed) ? money(a.period_aed, 'AED') : ''].filter(Boolean).join(' + ') || '—'}</td></tr>`), 'No accounts set up yet.')}</div>
     <div class="card"><h3>Visitors and enquiries per day<span class="r">${fmtN(W.visitors)} visitors · ${fmtN(W.whatsapp)} WhatsApp clicks · ${fmtN(W.forms)} website forms</span></h3><div class="pad">${dailyChart(o.daily || [])}</div></div>
     <div class="grid3">
       <div class="card"><h3>Where enquiries came from</h3>${table(['Source', 'Enquiries#', 'Orders#'], (C.by_source || []).map(r => `<tr><td>${esc(r.source)}</td><td class="n">${r.n}</td><td class="n">${r.conv}</td></tr>`))}</div>
@@ -240,7 +243,7 @@ async function viewDashboard() {
     </div>
     <p class="small">AED amounts are added to ₹ totals at 1 AED = ₹${rate()} (change it in Team & settings).</p>`;
   wireRange(viewDashboard);
-  $$('[data-go]').forEach(el => el.onclick = ev => { ev.preventDefault(); const [t, f] = el.dataset.go.split(':'); if (t === 'enquiries') S.enqF.tab = f === 'due' ? 'due' : 'open'; go(t); });
+  $$('[data-go]').forEach(el => el.onclick = ev => { ev.preventDefault(); const [t, f] = el.dataset.go.split(':'); if (t === 'enquiries') S.enqF.tab = f === 'due' ? 'due' : 'open'; if (t === 'orders') S.ordF.tab = f || 'all'; go(t); });
   $$('.list-row[data-id]').forEach(r => r.onclick = () => openEnquiry(r.dataset.id));
 }
 
@@ -358,100 +361,125 @@ async function openEnquiry(id) {
 function servicesChips(sel = []) {
   return `<div class="chips">${(S.settings.services || []).map(s => `<label><input type="checkbox" data-multi="1" name="services" value="${esc(s)}"${sel.includes(s) ? ' checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div>`;
 }
-function convertForm(e) {
-  modal('Convert ' + e.id + ' to an order', `<form id="cf">
-      <label class="f"><span>Client name</span><input class="in" name="client_name" value="${esc(e.name)}"></label>
-      <label class="f"><span>Services</span></label>${servicesChips(e.service ? [e.service] : [])}<div style="height:12px"></div>
-      <label class="f"><span>Package / scope</span><input class="in" name="package" placeholder="e.g. 3D exterior + 4 interior views"></label>
-      <div class="row3"><label class="f"><span>Currency</span><select class="in" name="currency">${opts(['INR', 'AED'], (e.country || '').match(/uae|emirates|dubai/i) ? 'AED' : 'INR')}</select></label>
-        <label class="f"><span>Price</span><input class="in" name="amount" inputmode="decimal" required></label>
-        <label class="f"><span>Discount</span><input class="in" name="discount" inputmode="decimal" value="0"></label></div>
-      <div class="row3"><label class="f"><span>Advance received</span><input class="in" name="advance" inputmode="decimal" value="0"></label>
-        <label class="f"><span>Paid via</span><select class="in" name="method">${opts(METHODS, '', '—')}</select></label>
-        <label class="f"><span>Order date</span><input class="in" type="date" name="order_date" value="${today()}"></label></div>
-      <div class="row"><label class="f"><span>Delivery due</span><input class="in" type="date" name="due_date"></label></div>
-      <label class="f"><span>Notes</span><textarea class="in" name="notes"></textarea></label></form>`, async () => {
-    const d = formData($('#cf')); if (!num(d.amount)) throw new Error('Enter the price.');
-    const r = await api('lz_enquiry_convert', { p_id: e.id, p: d }); closeModal(); toast('Order ' + r.order_id + ' created'); openOrder(r.order_id); if (['enquiries', 'orders', 'dashboard'].includes(S.tab)) go(S.tab);
-  }, 'Create order');
+const accounts = () => (S.accounts || []).filter(a => a.active);
+const accFor = cur => (accounts().find(a => a.currency === cur) || accounts()[0] || {}).id || '';
+const payState = o => num(o.net) > 0 && num(o.balance) <= 0 ? ['Fully paid', 'st-Completed'] : num(o.paid) > 0 ? ['Part paid', 'st-Negotiation'] : ['Not paid', 'st-New'];
+const payPill = o => { const [t, c] = payState(o); return `<span class="pill ${c}">${t}</span>`; };
+const accountField = (cur, name = 'account_id') => accounts().length
+  ? `<select class="in" name="${name}">${opts(accounts().map(a => [a.id, `${a.name} (${a.currency})`]), accFor(cur))}</select>`
+  : `<div class="small">No accounts yet. An admin can add them in Team & settings.</div>`;
+
+/* one simple form for a new order (from an enquiry or on its own) */
+function newOrderForm(e) {
+  const cur0 = e && (e.country || '').match(/uae|emirates|dubai/i) ? 'AED' : 'INR';
+  modal(e ? 'Convert to order' : 'Add order', `<form id="nof">
+    <div class="row"><label class="f"><span>Client name *</span><input class="in" name="client_name" value="${esc(e ? e.name : '')}" required></label>
+      <label class="f"><span>Phone / WhatsApp</span><input class="in" name="phone" value="${esc(e ? e.phone : '')}"${e ? ' disabled' : ''}></label></div>
+    <label class="f"><span>Services</span></label><div style="margin:-8px 0 14px">${servicesChips(e && e.service ? [e.service] : [])}</div>
+    <label class="f"><span>Total project price *</span><div style="display:flex;gap:8px"><div style="width:110px;flex:none"><select class="in" name="currency">${opts(['INR', 'AED'], cur0)}</select></div><input class="in" name="amount" inputmode="decimal" placeholder="e.g. 50000" required></div></label>
+    <label class="f"><span>Payment received</span></label>
+    <div class="chips" style="margin:-8px 0 14px">${[['none', 'Not yet'], ['part', 'Part payment'], ['full', 'Full payment']].map(([v, l], i) => `<label><input type="radio" name="pay" value="${v}"${i === 0 ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    <div id="paybox" hidden><div class="row3"><label class="f"><span>Amount received</span><input class="in" name="advance" inputmode="decimal"></label>
+      <label class="f"><span>Into account</span>${accountField(cur0)}</label>
+      <label class="f"><span>Date received</span><input class="in" type="date" name="pay_date" value="${today()}" required></label></div></div>
+    <details class="more"><summary>More details (optional)</summary>
+      <div class="row"><label class="f"><span>Delivery date</span><input class="in" type="date" name="due_date"></label>
+        <label class="f"><span>Order date</span><input class="in" type="date" name="order_date" value="${today()}" required></label></div>
+      <label class="f"><span>Notes</span><textarea class="in" name="notes" placeholder="Scope, number of views, anything agreed"></textarea></label></details></form>`, async () => {
+    const f = $('#nof'), d = formData(f);
+    if (!d.client_name) throw new Error('Please enter the client name.');
+    if (!num(d.amount)) throw new Error('Please enter the total project price.');
+    if (d.pay !== 'none') { if (!num(d.advance)) throw new Error('Enter the amount received.'); if (!d.account_id) throw new Error('Choose the account the money went into.'); }
+    if (d.pay === 'none') d.advance = '0';
+    let id;
+    if (e) {
+      id = (await api('lz_enquiry_convert', { p_id: e.id, p: { client_name: d.client_name, services: d.services, currency: d.currency, amount: d.amount, discount: 0,
+        advance: d.advance, account_id: d.account_id, order_date: d.order_date, due_date: d.due_date, notes: d.notes } })).order_id;
+    } else {
+      id = (await api('lz_order_save', { p: { client_name: d.client_name, phone: d.phone, services: d.services, currency: d.currency, amount: d.amount, discount: 0,
+        order_date: d.order_date, due_date: d.due_date, notes: d.notes, source: 'Manual' } })).id;
+      if (num(d.advance) > 0) await api('lz_payment_add', { p_order: id, p: { amount: d.advance, account_id: d.account_id, date: d.pay_date } });
+    }
+    closeModal(); toast('Order saved'); openOrder(id); if (['enquiries', 'orders', 'dashboard'].includes(S.tab)) go(S.tab);
+  }, e ? 'Create order' : 'Add order');
+  const f = $('#nof'), box = $('#paybox'), amt = f.elements.amount, adv = f.elements.advance;
+  const sync = () => { const p = formData(f).pay; box.hidden = p === 'none'; if (p === 'full') adv.value = amt.value; };
+  $$('input[name="pay"]', f).forEach(r => r.onchange = sync); amt.oninput = () => { if (formData(f).pay === 'full') adv.value = amt.value; };
+  f.elements.currency.addEventListener('change', () => { const a = f.elements.account_id; if (a && a.tagName === 'SELECT') a.value = accFor(f.elements.currency.value); });
 }
+const convertForm = e => newOrderForm(e);
 
 /* ================= ORDERS ================= */
+const ORD_TABS = [['all', 'All'], ['pending', 'Payment pending'], ['paid', 'Fully paid'], ['active', 'Work in progress'], ['done', 'Completed']];
 async function viewOrders() {
-  const F = S.ordF;
-  const rows = await api('lz_orders_list', { p_f: { ...F, from: S.from, to: S.to } });
-  const sum = c => rows.filter(o => o.currency === c && o.status !== 'Cancelled').reduce((a, o) => ({ net: a.net + num(o.net), paid: a.paid + num(o.paid), bal: a.bal + num(o.balance) }), { net: 0, paid: 0, bal: 0 });
-  const I = sum('INR'), A = sum('AED');
-  const line = (k, f) => [I[k] ? money(I[k]) : '', A[k] ? money(A[k], 'AED') : ''].filter(Boolean).join(' + ') || '—';
-  $('#view').innerHTML = rangeBar('Orders', can('admin', 'sales') ? `<button class="btn" data-a="new">+ New order</button>` : '') + `
-    <div class="tiles"><div class="tile"><div class="k">Orders</div><div class="v">${rows.filter(o => o.status !== 'Cancelled').length}</div></div>
-      <div class="tile"><div class="k">Order value</div><div class="v">${line('net')}</div></div>
-      <div class="tile"><div class="k">Received</div><div class="v">${line('paid')}</div></div>
-      <div class="tile dark"><div class="k">Balance due</div><div class="v">${line('bal')}</div></div></div>
-    <div class="filters"><input class="in q" placeholder="Search client, order, service…" value="${esc(F.q)}" data-f="q">
-      <select class="in" data-f="status">${opts([['Active', 'Active (not completed / cancelled)'], ...ORD_STATUSES], F.status, 'All statuses')}</select></div>
-    <div class="card">${table(['Order', 'Date', 'Client', 'Services', 'Status', 'Value#', 'Paid#', 'Balance#', 'Due', 'Owner'], rows.map(o => `<tr class="click" data-id="${esc(o.id)}">
-      <td class="small">${esc(o.id)}${o.enquiry_id ? `<div>${esc(o.enquiry_id)}</div>` : ''}</td><td class="nowrap small">${dshort(o.order_date)}</td><td><b>${esc(o.client_name)}</b>${o.city ? `<div class="small">${esc(o.city)}</div>` : ''}</td>
-      <td class="small">${esc((o.services || []).join(', '))}${o.package ? `<div>${esc(o.package)}</div>` : ''}</td><td>${pill(o.status)}</td>
-      <td class="n">${money(o.net, o.currency)}</td><td class="n">${money(o.paid, o.currency)}</td><td class="n"><b>${num(o.balance) ? money(o.balance, o.currency) : '—'}</b></td>
-      <td class="nowrap small">${o.due_date ? dshort(o.due_date) : ''}</td><td class="small">${esc(o.assigned_name || '')}</td></tr>`), 'No orders in these dates.')}</div>`;
+  const F = S.ordF; F.tab = F.tab || 'all';
+  const all = await api('lz_orders_list', { p_f: { from: S.from, to: S.to } });
+  const live = all.filter(o => o.status !== 'Cancelled');
+  const inTab = (o, t) => t === 'all' ? true : t === 'pending' ? o.status !== 'Cancelled' && num(o.balance) > 0 : t === 'paid' ? num(o.net) > 0 && num(o.balance) <= 0
+    : t === 'active' ? !['Completed', 'Cancelled', 'Delivered'].includes(o.status) : ['Completed', 'Delivered'].includes(o.status);
+  const q = (F.q || '').toLowerCase();
+  const rows = all.filter(o => inTab(o, F.tab) && (!q || [o.id, o.client_name, o.phone, (o.services || []).join(' ')].join(' ').toLowerCase().includes(q)));
+  const sum = k => { const i = live.filter(o => o.currency === 'INR').reduce((a, o) => a + num(o[k]), 0), a = live.filter(o => o.currency === 'AED').reduce((s, o) => s + num(o[k]), 0); return [i ? money(i) : '', a ? money(a, 'AED') : ''].filter(Boolean).join(' + ') || '₹0'; };
+  $('#view').innerHTML = rangeBar('Orders', can('admin', 'sales') ? `<button class="btn" data-a="new">+ Add order</button>` : '') + `
+    <div class="tiles"><div class="tile"><div class="k">Total project value</div><div class="v">${sum('net')}</div><div class="s">${live.length} orders</div></div>
+      <div class="tile"><div class="k">Collected</div><div class="v">${sum('paid')}</div></div>
+      <div class="tile dark"><div class="k">Pending</div><div class="v">${sum('balance')}</div><div class="s">${live.filter(o => num(o.balance) > 0).length} orders still owe money</div></div></div>
+    <div class="stabs">${ORD_TABS.map(([k, l]) => `<button data-t="${k}"${F.tab === k ? ' class="on"' : ''}>${l}<span class="c">${all.filter(o => inTab(o, k)).length}</span></button>`).join('')}</div>
+    <div class="filters"><input class="in q" placeholder="Search client, phone or service" value="${esc(F.q || '')}" data-f="q"></div>
+    <div class="card">${table(['Client', 'Total#', 'Collected#', 'Pending#', 'Payment', 'Work', 'Date'], rows.map(o => `<tr class="click" data-id="${esc(o.id)}">
+      <td><b>${esc(o.client_name)}</b><div class="small">${esc((o.services || []).join(', ') || o.id)}</div></td>
+      <td class="n">${money(o.net, o.currency)}</td><td class="n">${money(o.paid, o.currency)}</td><td class="n"><b>${num(o.balance) > 0 ? money(o.balance, o.currency) : '—'}</b></td>
+      <td>${payPill(o)}</td><td>${pill(o.status)}</td><td class="nowrap small">${dshort(o.order_date)}</td></tr>`), all.length ? 'Nothing in this list.' : 'No orders yet. Convert an enquiry or click “+ Add order”.')}</div>`;
   wireRange(viewOrders);
-  const nb = $('[data-a="new"]'); if (nb) nb.onclick = () => orderForm();
-  let t; $('[data-f="q"]').oninput = e => { clearTimeout(t); t = setTimeout(() => { F.q = e.target.value; viewOrders().then(() => { const q = $('[data-f="q"]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }); }, 350); };
-  $('[data-f="status"]').onchange = e => { F.status = e.target.value; viewOrders(); };
+  const nb = $('[data-a="new"]'); if (nb) nb.onclick = () => newOrderForm();
+  $$('[data-t]').forEach(b => b.onclick = () => { F.tab = b.dataset.t; viewOrders(); });
+  let t; $('[data-f="q"]').oninput = e => { clearTimeout(t); t = setTimeout(() => { F.q = e.target.value; viewOrders().then(() => { const i = $('[data-f="q"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 300); };
   $$('tr[data-id]').forEach(r => r.onclick = () => openOrder(r.dataset.id));
 }
 function orderForm(o) {
-  const x = o || {};
-  modal(o ? 'Edit order ' + o.id : 'New order (without enquiry)', `<form id="of">
-      <div class="row"><label class="f"><span>Client name *</span><input class="in" name="client_name" value="${esc(x.client_name)}" required></label>
-        <label class="f"><span>Phone</span><input class="in" name="phone" value="${esc(x.phone)}"></label></div>
-      <div class="row3"><label class="f"><span>Email</span><input class="in" name="email" value="${esc(x.email)}"></label>
-        <label class="f"><span>City</span><input class="in" name="city" value="${esc(x.city)}"></label>
-        <label class="f"><span>Country</span><input class="in" name="country" value="${esc(x.country)}"></label></div>
-      <label class="f"><span>Services</span></label>${servicesChips(x.services || [])}<div style="height:12px"></div>
-      <label class="f"><span>Package / scope</span><input class="in" name="package" value="${esc(x.package)}"></label>
-      <div class="row3"><label class="f"><span>Currency</span><select class="in" name="currency">${opts(['INR', 'AED'], x.currency || 'INR')}</select></label>
-        <label class="f"><span>Price</span><input class="in" name="amount" inputmode="decimal" value="${esc(x.amount ?? '')}"></label>
-        <label class="f"><span>Discount</span><input class="in" name="discount" inputmode="decimal" value="${esc(x.discount ?? 0)}"></label></div>
-      <div class="row3"><label class="f"><span>Status</span><select class="in" name="status">${opts(ORD_STATUSES, x.status || 'Confirmed')}</select></label>
-        <label class="f"><span>Order date</span><input class="in" type="date" name="order_date" value="${esc(x.order_date || today())}"></label>
-        <label class="f"><span>Delivery due</span><input class="in" type="date" name="due_date" value="${esc(x.due_date || '')}"></label></div>
-      <div class="row"><label class="f"><span>Owner</span><select class="in" name="assigned_to">${opts(S.users.filter(u => u.active).map(u => [u.id, u.name]), x.assigned_to || S.me.id)}</select></label>
-        ${o ? '' : `<label class="f"><span>Source</span><select class="in" name="source">${opts(S.settings.sources || [], 'Manual')}</select></label>`}</div>
-      <label class="f"><span>Notes</span><textarea class="in" name="notes">${esc(x.notes)}</textarea></label></form>`, async () => {
-    const d = formData($('#of')); if (!d.client_name) throw new Error('Client name is required.'); if (o) d.id = o.id;
-    const r = await api('lz_order_save', { p: d }); closeModal(); toast(o ? 'Saved' : 'Order ' + r.id + ' added'); openOrder(r.id); if (['orders', 'dashboard'].includes(S.tab)) go(S.tab);
-  }, o ? 'Save' : 'Add order');
+  modal('Edit order', `<form id="of">
+      <div class="row"><label class="f"><span>Client name *</span><input class="in" name="client_name" value="${esc(o.client_name)}" required></label>
+        <label class="f"><span>Phone / WhatsApp</span><input class="in" name="phone" value="${esc(o.phone)}"></label></div>
+      <label class="f"><span>Services</span></label><div style="margin:-8px 0 14px">${servicesChips(o.services || [])}</div>
+      <label class="f"><span>Total project price</span><div style="display:flex;gap:8px"><div style="width:110px;flex:none"><select class="in" name="currency">${opts(['INR', 'AED'], o.currency)}</select></div><input class="in" name="amount" inputmode="decimal" value="${esc(num(o.amount) - num(o.discount))}"></div></label>
+      <div class="row"><label class="f"><span>Delivery date</span><input class="in" type="date" name="due_date" value="${esc(o.due_date || '')}"></label>
+        <label class="f"><span>Order date</span><input class="in" type="date" name="order_date" value="${esc(o.order_date)}" required></label></div>
+      <label class="f"><span>Notes</span><textarea class="in" name="notes">${esc(o.notes)}</textarea></label></form>`, async () => {
+    const d = formData($('#of')); if (!d.client_name) throw new Error('Client name is required.');
+    d.id = o.id; d.discount = 0;
+    await api('lz_order_save', { p: d }); closeModal(); toast('Saved'); openOrder(o.id); if (['orders', 'dashboard'].includes(S.tab)) go(S.tab);
+  }, 'Save changes');
 }
 async function openOrder(id) {
   drawer('<div class="empty">Loading…</div>');
-  const r = await api('lz_order_get', { p_id: id }), o = r.order, wa = waLink(o.phone);
-  drawer(`<div class="dh"><div><div class="small">${esc(o.id)} · ${dshort(o.order_date)}${o.enquiry_id ? ` · from <a href="#" data-enq="${esc(o.enquiry_id)}">${esc(o.enquiry_id)}</a>` : ''}</div><h4>${esc(o.client_name)}</h4><div style="margin-top:6px">${pill(o.status)}</div></div><button class="x" data-close>×</button></div>
+  const r = await api('lz_order_get', { p_id: id }), o = r.order, wa = waLink(o.phone), edit = can('admin', 'sales');
+  drawer(`<div class="dh"><div><div class="small">${esc(o.id)} · ${dshort(o.order_date)}${o.enquiry_id ? ` · <a href="#" data-enq="${esc(o.enquiry_id)}">enquiry</a>` : ''}</div><h4>${esc(o.client_name)}</h4></div><button class="x" data-close aria-label="Close">×</button></div>
     <div class="db">
-      <div class="quick">${wa ? `<a class="btn sm forest" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${can('admin', 'sales') ? `<button class="btn sm ghost" data-a="edit">Edit</button>` : ''}${can('admin') ? `<button class="btn link" data-a="del">Delete order</button>` : ''}</div>
-      ${can('admin', 'sales') ? `<div class="sec"><h5>Status</h5><div class="chips">${ORD_STATUSES.map(s => `<label><input type="radio" name="ost" value="${esc(s)}"${s === o.status ? ' checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div></div>` : ''}
-      <div class="sec"><h5>Money</h5><div class="tiles" style="margin:0"><div class="tile"><div class="k">Value</div><div class="money">${money(o.net, o.currency)}</div><div class="s">${num(o.discount) ? money(o.amount, o.currency) + ' − ' + money(o.discount, o.currency) + ' discount' : ''}</div></div>
-        <div class="tile"><div class="k">Received</div><div class="money">${money(o.paid, o.currency)}</div></div><div class="tile dark"><div class="k">Balance</div><div class="money">${money(o.balance, o.currency)}</div></div></div></div>
-      <div class="sec"><h5>Payments</h5>${table(['Date', 'Amount#', 'Method', 'Note', 'By', ''], (r.payments || []).map(p => `<tr><td class="small nowrap">${dshort(p.date)}</td><td class="n">${money(p.amount, p.currency)}</td><td class="small">${esc(p.method || '')}</td><td class="small">${esc(p.note || '')}</td><td class="small">${esc(p.by || '')}</td><td>${can('admin') ? `<button class="btn link" data-pdel="${p.id}">Remove</button>` : ''}</td></tr>`), 'No payments yet.')}
-        ${can('admin', 'sales') ? `<form id="pf" style="margin-top:12px"><div class="row3"><label class="f"><span>Amount (${esc(o.currency)})</span><input class="in" name="amount" inputmode="decimal" value="${num(o.balance) > 0 ? num(o.balance) : ''}"></label>
-          <label class="f"><span>Date</span><input class="in" type="date" name="date" value="${today()}"></label><label class="f"><span>Method</span><select class="in" name="method">${opts(METHODS, '', '—')}</select></label></div>
-          <label class="f"><input class="in" name="note" placeholder="Note (optional), e.g. 2nd instalment"></label><button class="btn" type="submit">Add payment</button><p class="err"></p></form>` : ''}</div>
-      <div class="sec"><h5>Details</h5><dl class="kv"><dt>Services</dt><dd>${esc((o.services || []).join(', ') || '—')}</dd><dt>Package</dt><dd>${esc(o.package || '—')}</dd>
-        <dt>Phone</dt><dd>${esc(o.phone || '—')}</dd><dt>Email</dt><dd>${esc(o.email || '—')}</dd><dt>Location</dt><dd>${esc([o.city, o.country].filter(Boolean).join(', ') || '—')}</dd>
-        <dt>Source</dt><dd>${esc(o.source || '—')}</dd><dt>Owner</dt><dd>${esc(o.assigned_name || '—')}</dd><dt>Delivery due</dt><dd>${o.due_date ? dshort(o.due_date) : '—'}</dd>
-        <dt>Notes</dt><dd style="white-space:pre-wrap">${esc(o.notes || '—')}</dd></dl></div>
-      <div class="sec"><h5>Activity</h5>${can('admin', 'sales') ? `<form id="nf" class="quick"><input class="in" name="text" placeholder="Add a note, e.g. Draft shared with client" style="flex:1"><button class="btn sm" type="submit">Add</button></form>` : ''}
-        <ul class="tl">${(r.log || []).map(l => `<li><div class="m">${dt(l.at)} · ${esc(l.by || 'System')}</div>${esc(l.text)}</li>`).join('')}</ul></div>
+      ${wa ? `<div class="quick"><a class="btn sm forest" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>${o.phone ? `<a class="btn sm ghost" href="tel:${esc(o.phone)}">Call</a>` : ''}</div>` : ''}
+      <div class="sec"><h5>Payment ${payPill(o)}</h5><div class="tiles" style="margin:0;grid-template-columns:repeat(3,1fr)">
+        <div class="tile"><div class="k">Total price</div><div class="money">${money(o.net, o.currency)}</div></div>
+        <div class="tile"><div class="k">Collected</div><div class="money">${money(o.paid, o.currency)}</div></div>
+        <div class="tile dark"><div class="k">Pending</div><div class="money">${money(Math.max(0, num(o.balance)), o.currency)}</div></div></div></div>
+      ${edit && num(o.balance) > 0 && o.status !== 'Cancelled' ? `<div class="sec"><h5>Add a payment</h5><form id="pf"><div class="row3">
+          <label class="f"><span>Amount (${esc(o.currency)})</span><input class="in" name="amount" inputmode="decimal" value="${num(o.balance)}"></label>
+          <label class="f"><span>Into account</span>${accountField(o.currency)}</label>
+          <label class="f"><span>Date</span><input class="in" type="date" name="date" value="${today()}" required></label></div>
+          <button class="btn" type="submit">Save payment</button><span class="err" style="margin-left:10px"></span></form></div>` : ''}
+      <div class="sec"><h5>Payments received</h5>${(r.payments || []).length ? `<div class="tw"><table><tbody>${r.payments.map(p => `<tr><td class="small nowrap">${dshort(p.date)}</td><td class="n"><b>${money(p.amount, p.currency)}</b></td><td>${esc(p.account || 'No account')}</td><td>${can('admin') ? `<button class="btn link" data-pdel="${p.id}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="small">No payments yet.</div>'}</div>
+      <div class="sec"><h5>Work status</h5>${edit ? `<select class="in" data-s="status">${opts(ORD_STATUSES, o.status)}</select>` : pill(o.status)}</div>
+      <div class="sec"><h5>Details${edit ? '<span class="r"><button class="btn link" data-a="edit">Edit</button></span>' : ''}</h5><dl class="kv">
+        <dt>Services</dt><dd>${esc((o.services || []).join(', ') || '—')}</dd><dt>Phone</dt><dd>${esc(o.phone || '—')}</dd>
+        <dt>Delivery date</dt><dd>${o.due_date ? dshort(o.due_date) : '—'}</dd><dt>Notes</dt><dd style="white-space:pre-wrap">${esc(o.notes || '—')}</dd></dl></div>
+      <div class="sec"><h5>History</h5><ul class="tl">${(r.log || []).map(l => `<li><div class="m">${dt(l.at)} · ${esc(l.by || 'System')}</div>${esc(l.text)}</li>`).join('')}</ul></div>
+      ${can('admin') ? `<button class="btn link" data-a="del">Delete this order</button>` : ''}
     </div>`);
   const D = $('#drawer'), reload = () => { openOrder(o.id); if (['orders', 'dashboard'].includes(S.tab)) go(S.tab); };
   const ed = $('[data-a="edit"]', D); if (ed) ed.onclick = () => orderForm(o);
-  const del = $('[data-a="del"]', D); if (del) del.onclick = async () => { if (!confirmBox(`Delete order ${o.id} with its payments? The enquiry goes back to Negotiation.`)) return; await api('lz_order_delete', { p_id: o.id }); closeDrawer(); toast('Order deleted'); go(S.tab); };
+  const del = $('[data-a="del"]', D); if (del) del.onclick = async () => { if (!confirmBox('Delete this order and its payments? The enquiry goes back to Negotiation.')) return; await api('lz_order_delete', { p_id: o.id }); closeDrawer(); toast('Order deleted'); go(S.tab); };
   const en = $('[data-enq]', D); if (en) en.onclick = ev => { ev.preventDefault(); openEnquiry(en.dataset.enq); };
-  $$('input[name="ost"]', D).forEach(i => i.onchange = async () => { await api('lz_order_save', { p: { id: o.id, status: i.value } }); toast('Status: ' + i.value); reload(); });
-  const pf = $('#pf'); if (pf) pf.onsubmit = async ev => { ev.preventDefault(); try { await api('lz_payment_add', { p_order: o.id, p: formData(pf) }); toast('Payment added'); reload(); } catch (x) { $('.err', pf).textContent = x.message; } };
+  const st = $('[data-s="status"]', D); if (st) st.onchange = async () => { await api('lz_order_save', { p: { id: o.id, status: st.value } }); toast('Work status: ' + st.value); reload(); };
+  const pf = $('#pf'); if (pf) pf.onsubmit = async ev => { ev.preventDefault(); const d = formData(pf); try { if (!d.account_id) throw new Error('Choose the account.'); await api('lz_payment_add', { p_order: o.id, p: d }); toast('Payment saved'); reload(); } catch (x) { $('.err', pf).textContent = x.message; } };
   $$('[data-pdel]', D).forEach(b => b.onclick = async () => { if (!confirmBox('Remove this payment?')) return; await api('lz_payment_delete', { p_payment: +b.dataset.pdel }); toast('Payment removed'); reload(); });
-  const nf = $('#nf'); if (nf) nf.onsubmit = async ev => { ev.preventDefault(); const t = formData(nf).text; if (!t) return; await api('lz_order_note', { p_id: o.id, p_text: t }); openOrder(o.id); };
 }
 
 /* ================= AD SPEND ================= */
@@ -575,13 +603,17 @@ async function viewLive() {
 
 /* ================= TEAM & SETTINGS ================= */
 async function viewTeam() {
-  const users = await api('lz_users_list'); await loadSettings();
+  const [users, accs] = await Promise.all([api('lz_users_list'), api('lz_accounts_summary', { p_from: null, p_to: null })]); await loadSettings();
   const st = S.settings;
   $('#view').innerHTML = `<div class="bar"><h2>Team & settings</h2><button class="btn" data-a="addu">+ Add team member</button></div>
     <div class="card"><h3>Logins</h3>${table(['Name', 'Username', 'Role', 'Status', 'Last sign-in', ''], users.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.username)}</td><td>${esc(u.role)}</td>
       <td>${u.active ? 'Active' : '<span class="small">Disabled</span>'}${u.must_change_pw ? '<div class="small">must change password</div>' : ''}</td><td class="small">${u.last_login ? dt(u.last_login) : 'never'}</td>
       <td><button class="btn link" data-u="${esc(u.id)}">Edit</button></td></tr>`))}
       <div class="pad small">Roles: <b>admin</b> everything incl. deleting and logins · <b>sales</b> enquiries, orders, payments · <b>marketing</b> ad spend, enquiries, analytics.</div></div>
+    <div class="card"><h3>Bank accounts<span class="r"><button class="btn sm" data-a="adda">+ Add account</button></span></h3>${table(['Account', 'Currency', 'Received (all time)#', 'Status', ''], (accs || []).filter(a => a.id).map(a => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.currency)}</td>
+      <td class="n">${[num(a.total_inr) ? money(a.total_inr) : '', num(a.total_aed) ? money(a.total_aed, 'AED') : ''].filter(Boolean).join(' + ') || '—'}</td><td>${a.active ? 'In use' : '<span class="small">Hidden</span>'}</td>
+      <td><button class="btn link" data-acc="${a.id}">Edit</button></td></tr>`), 'No accounts yet. Add one, e.g. “Indian account” or “Dubai account”.')}
+      <div class="pad small">When a payment is added, the team picks which of these accounts received it.</div></div>
     <div class="grid2"><div class="card"><h3>Currency</h3><form id="rf" class="pad"><label class="f"><span>1 AED = how many ₹ (used to combine totals)</span><input class="in" name="rate" inputmode="decimal" value="${esc(st.aed_to_inr)}"></label><button class="btn">Save rate</button></form></div>
       <div class="card"><h3>Lists</h3><form id="lf" class="pad"><label class="f"><span>Services (one per line)</span><textarea class="in" name="services" rows="7">${esc((st.services || []).join('\n'))}</textarea></label>
         <label class="f"><span>Enquiry sources (one per line)</span><textarea class="in" name="sources" rows="7">${esc((st.sources || []).join('\n'))}</textarea></label><button class="btn">Save lists</button></form></div></div>
@@ -591,9 +623,20 @@ async function viewTeam() {
       Instagram bio: <code>https://www.liveeze.com/?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=bio</code></div></div>`;
   $('[data-a="addu"]').onclick = () => userForm();
   $$('[data-u]').forEach(b => b.onclick = () => userForm(users.find(u => u.id === b.dataset.u)));
+  $('[data-a="adda"]').onclick = () => accountForm();
+  $$('[data-acc]').forEach(b => b.onclick = () => accountForm(S.accounts.find(a => String(a.id) === b.dataset.acc)));
   $('#rf').onsubmit = async e => { e.preventDefault(); const v = num(formData(e.target).rate); if (!v) return; await api('lz_settings_save', { p_key: 'aed_to_inr', p_value: v }); S.settings.aed_to_inr = v; toast('Rate saved'); };
   $('#lf').onsubmit = async e => { e.preventDefault(); const d = formData(e.target), sp = s => s.split('\n').map(x => x.trim()).filter(Boolean);
     await api('lz_settings_save', { p_key: 'services', p_value: sp(d.services) }); await api('lz_settings_save', { p_key: 'sources', p_value: sp(d.sources) }); await loadSettings(); toast('Lists saved'); };
+}
+function accountForm(a) {
+  modal(a ? 'Edit account' : 'Add account', `<form id="acf"><label class="f"><span>Account name *</span><input class="in" name="name" value="${esc(a?.name)}" placeholder="e.g. Indian account, Dubai account, HDFC current" required></label>
+    <div class="row"><label class="f"><span>Currency</span><select class="in" name="currency">${opts(['INR', 'AED'], a?.currency || 'INR')}</select></label>
+      ${a ? `<label class="f"><span>Show in payment lists</span><select class="in" name="active">${opts([['true', 'Yes, in use'], ['false', 'No, hide it']], String(a.active))}</select></label>` : ''}</div>
+    <label class="f"><span>Note <em>(optional, e.g. bank and last 4 digits)</em></span><input class="in" name="note" value="${esc(a?.note)}"></label></form>`, async () => {
+    const d = formData($('#acf')); if (!d.name) throw new Error('Enter the account name.'); if (a) { d.id = a.id; d.active = d.active === 'true'; }
+    S.accounts = await api('lz_account_save', { p: d }); closeModal(); toast('Account saved'); viewTeam();
+  }, a ? 'Save' : 'Add account');
 }
 function userForm(u) {
   modal(u ? 'Edit ' + u.name : 'Add a login', `<form id="tf"><div class="row"><label class="f"><span>Name</span><input class="in" name="name" value="${esc(u?.name)}" required></label>
