@@ -67,7 +67,7 @@ const api = (fn, args = {}) => rpc(fn, { p_tok: TOKEN, ...args });
 const S = {
   me: null, settings: {}, users: [], tab: 'dashboard',
   from: addDays(today(), -29), to: today(), rkey: 'main', ranges: { main: '30', enq: 'all', ord: 'all' }, custom: {},
-  enqF: { tab: 'open', source: '', q: '', assigned: '' }, ordF: { status: '', q: '' },
+  enqF: { tab: 'open', source: '', q: '', assigned: '' }, ordF: { status: '', q: '' }, adOff: '',
   liveTimer: null, map: null
 };
 const rate = () => num(S.settings.aed_to_inr) || 25.9;
@@ -502,13 +502,19 @@ async function openOrder(id) {
 
 /* ================= AD SPEND ================= */
 async function viewAds() {
-  const rows = await api('lz_ads_list', { p_from: S.from, p_to: S.to });
+  const all = await api('lz_ads_list', { p_from: S.from, p_to: S.to });
   const ov = await api('lz_overview', { p_from: S.from, p_to: S.to });
+  const OFF = S.adOff || '', offOf = r => r.office === 'Puttur' ? 'Puttur' : 'Liveeze';
+  const rows = OFF ? all.filter(r => offOf(r) === OFF) : all;
+  const team = Array.isArray(S.settings.puttur_staff) ? S.settings.puttur_staff : [];
+  const offTot = k => all.filter(r => offOf(r) === k).reduce((a, r) => a + toINR(r.amount, r.currency), 0);
+  const byAgent = Object.values(all.filter(r => offOf(r) === 'Puttur').reduce((m, r) => { const k = r.agent || '-'; const x = m[k] || (m[k] = { name: r.agent_name || (r.agent ? r.agent : 'No agent'), inr: 0, leads: 0, msg: 0, n: 0 }); x.inr += toINR(r.amount, r.currency); x.leads += num(r.leads); x.msg += num(r.messages); x.n++; return m; }, {})).sort((a, b) => b.inr - a.inr);
   const tot = rows.reduce((a, r) => { a.inr += toINR(r.amount, r.currency); a.leads += num(r.leads); a.msg += num(r.messages); return a; }, { inr: 0, leads: 0, msg: 0 });
   const enq = num(ov.crm && ov.crm.enquiries), ord = num(ov.sales && ov.sales.orders);
   const edit = can('admin', 'marketing');
   $('#view').innerHTML = rangeBar('Ad expenses') + `
-    <div class="tiles"><div class="tile"><div class="k">Total spend</div><div class="v">${money(tot.inr)}</div><div class="s">AED converted at ₹${rate()}</div></div>
+    <div class="stabs" id="adoff">${[['', 'All offices', offTot('Liveeze') + offTot('Puttur')], ['Liveeze', 'Liveeze', offTot('Liveeze')], ['Puttur', 'Puttur office', offTot('Puttur')]].map(([k, l, v]) => `<button data-off="${k}"${OFF === k ? ' class="on"' : ''}>${l}<span class="c">${money(v)}</span></button>`).join('')}</div>
+    <div class="tiles"><div class="tile"><div class="k">Total spend${OFF ? ' · ' + (OFF === 'Puttur' ? 'Puttur office' : 'Liveeze') : ''}</div><div class="v">${money(tot.inr)}</div><div class="s">AED converted at ₹${rate()}</div></div>
       <div class="tile"><div class="k">Platform leads</div><div class="v">${fmtN(tot.leads)}</div><div class="s">${tot.leads ? 'CPL ' + money(tot.inr / tot.leads) : ''}</div></div>
       <div class="tile"><div class="k">Messages</div><div class="v">${fmtN(tot.msg)}</div><div class="s">${tot.msg ? money(tot.inr / tot.msg) + ' per message' : ''}</div></div>
       <div class="tile"><div class="k">CRM enquiries</div><div class="v">${fmtN(enq)}</div><div class="s">${enq ? money(tot.inr / enq) + ' per enquiry' : ''}</div></div>
@@ -517,6 +523,8 @@ async function viewAds() {
         <label class="f"><span>Date</span><input class="in" type="date" name="date" value="${today()}"></label>
         <label class="f"><span>Platform</span><select class="in" name="platform">${opts(PLATFORMS, 'Meta')}</select></label>
         <label class="f"><span>Campaign</span><input class="in" name="campaign" list="lz-camps" placeholder="e.g. 3D design offer"></label></div>
+      <div class="row3"><label class="f"><span>Office</span><select class="in" name="office">${opts(['Liveeze', 'Puttur'], OFF === 'Puttur' ? 'Puttur' : 'Liveeze')}</select></label>
+        <label class="f" id="af-agent"><span>Sales agent (Puttur office)</span><select class="in" name="agent"><option value="">Whole office (no agent)</option>${team.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label></div>
       <datalist id="lz-camps">${[...new Set(rows.map(r => r.campaign).filter(Boolean))].map(c => `<option>${esc(c)}</option>`).join('')}</datalist>
       <div class="row3"><label class="f"><span>Amount</span><div style="display:flex;gap:6px"><select class="in" name="currency" style="width:90px">${opts(['INR', 'AED'], 'INR')}</select><input class="in" name="amount" inputmode="decimal" required></div></label>
         <label class="f"><span>Leads (from ads manager)</span><input class="in" name="leads" inputmode="numeric" value="0"></label>
@@ -525,15 +533,21 @@ async function viewAds() {
       <button class="btn" type="submit">Save expense</button> <button class="btn link" type="reset">Clear</button><p class="err"></p></form></div>` : ''}
     <div class="grid2"><div class="card"><h3>By platform</h3>${table(['Platform', 'Spend (₹)#', 'Leads#', 'CPL#'], (ov.ads.by_platform || []).map(r => `<tr><td>${esc(r.platform)}</td><td class="n">${money(r.spend_inr)}</td><td class="n">${fmtN(r.leads)}</td><td class="n">${num(r.leads) ? money(r.spend_inr / r.leads) : '—'}</td></tr>`))}</div>
       <div class="card"><h3>By campaign</h3>${table(['Campaign', 'Spend (₹)#', 'Leads#', 'CPL#'], (ov.ads.by_campaign || []).map(r => `<tr><td>${esc(r.campaign)}<div class="small">${esc(r.platform)}</div></td><td class="n">${money(r.spend_inr)}</td><td class="n">${fmtN(r.leads)}</td><td class="n">${num(r.leads) ? money(r.spend_inr / r.leads) : '—'}</td></tr>`))}</div></div>
-    <div class="card"><h3>Entries<span class="r">${rows.length}</span></h3>${table(['Date', 'Platform', 'Campaign', 'Amount#', 'Leads#', 'Messages#', 'Note', 'By', ''], rows.map(r => `<tr><td class="nowrap small">${dshort(r.date)}</td><td>${esc(r.platform)}</td><td class="small">${esc(r.campaign || '')}</td>
+    ${OFF !== 'Liveeze' ? `<div class="card"><h3>Puttur office · spend by sales agent</h3>${table(['Sales agent', 'Spend (₹)#', 'Leads#', 'Messages#', 'Entries#'], byAgent.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${money(r.inr)}</td><td class="n">${fmtN(r.leads)}</td><td class="n">${fmtN(r.msg)}</td><td class="n">${fmtN(r.n)}</td></tr>`), 'No Puttur office spend in these dates.')}</div>` : ''}
+    <div class="card"><h3>Entries<span class="r">${rows.length}</span></h3>${table(['Date', 'Office', 'Platform', 'Campaign', 'Amount#', 'Leads#', 'Messages#', 'Note', 'By', ''], rows.map(r => `<tr><td class="nowrap small">${dshort(r.date)}</td><td class="small">${offOf(r) === 'Puttur' ? 'Puttur office' + (r.agent_name ? `<div>${esc(r.agent_name)}</div>` : '') : 'Liveeze'}</td><td>${esc(r.platform)}</td><td class="small">${esc(r.campaign || '')}</td>
       <td class="n">${money(r.amount, r.currency)}</td><td class="n">${fmtN(r.leads)}</td><td class="n">${fmtN(r.messages)}</td><td class="small">${esc(r.note || '')}</td><td class="small">${esc(r.by || '')}</td>
       <td class="nowrap">${edit ? `<button class="btn link" data-edit="${r.id}">Edit</button><button class="btn link" data-del="${r.id}">Delete</button>` : ''}</td></tr>`), 'No ad spend recorded in these dates.')}</div>`;
   wireRange(viewAds);
+  $$('#adoff [data-off]').forEach(b => b.onclick = () => { S.adOff = b.dataset.off; viewAds(); });
   const f = $('#af');
   if (f) {
+    const agShow = () => { const p = f.elements.office.value === 'Puttur'; $('#af-agent').style.display = p ? '' : 'none'; if (!p) f.elements.agent.value = ''; };
+    f.elements.office.addEventListener('change', agShow); agShow();
+    f.addEventListener('reset', () => setTimeout(agShow, 0));
     f.onsubmit = async e => { e.preventDefault(); try { await api('lz_ad_save', { p: formData(f) }); toast('Expense saved'); viewAds(); } catch (x) { $('.err', f).textContent = x.message; } };
     $$('[data-edit]').forEach(b => b.onclick = () => {
       const r = rows.find(x => String(x.id) === b.dataset.edit); ['date', 'platform', 'campaign', 'currency', 'amount', 'leads', 'messages', 'note', 'id'].forEach(k => { f.elements[k].value = r[k] ?? ''; });
+      f.elements.office.value = offOf(r); f.elements.agent.value = r.agent || ''; agShow(); f.elements.office.dispatchEvent(new Event('change'));
       $('button[type="submit"]', f).textContent = 'Update entry'; f.scrollIntoView({ behavior: 'smooth' });
     });
     $$('[data-del]').forEach(b => b.onclick = async () => { if (!confirmBox('Delete this spend entry?')) return; await api('lz_ad_delete', { p_id: +b.dataset.del }); toast('Deleted'); viewAds(); });
