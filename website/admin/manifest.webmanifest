@@ -1,0 +1,22 @@
+{
+  "name": "LIVEEZE Studio Admin",
+  "short_name": "LIVEEZE",
+  "description": "Enquiries, orders, payments, ad expenses and website visitors for LIVEEZE.",
+  "id": "/admin",
+  "start_url": "/admin#dashboard",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#282822",
+  "theme_color": "#282822",
+  "icons": [
+    { "src": "/admin/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Add enquiry", "url": "/admin#add", "icons": [{ "src": "/admin/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Enquiries", "url": "/admin#enquiries" },
+    { "name": "Orders", "url": "/admin#orders" }
+  ]
+}

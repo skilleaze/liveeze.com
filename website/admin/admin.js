@@ -137,19 +137,28 @@ function shell() {
   $('#app').innerHTML = `<div class="layout">
     <aside class="side"><div class="logo"><img src="/assets/logo/wordmark-ivory.png" alt="LIVEEZE"></div>
       <div class="quick-add"><button class="btn" data-a="add">+ Add enquiry</button></div>${groups}
+      <div class="install-side" data-install hidden><button class="btn" data-a="install">${SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')} Install app on this device</button></div>
       <div class="me"><div class="nm">${esc(S.me.name)}</div><div class="rl">${esc(S.me.role)}</div><button data-a="pw">Change password</button><button data-a="out">Sign out</button></div></aside>
     <div class="scrim" data-a="menu"></div>
     <div class="content"><div class="mtop"><button class="burger" data-a="menu" aria-label="Menu">${SVG('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><img src="/assets/logo/wordmark-ivory.png" alt="LIVEEZE"><button class="add" data-a="add">+ Enquiry</button></div>
-      <main id="view"></main></div></div>`;
-  $$('.side, .mtop, .scrim').forEach(el => el.addEventListener('click', e => {
+      <div class="install-bar" data-install-bar hidden><img src="/admin/icons/icon-192.png" alt=""><div><b>Add LIVEEZE to your home screen</b><span>Opens like an app, full screen.</span></div><button class="btn sm" data-a="install">Add</button><button class="x" data-a="dismiss" aria-label="Not now">×</button></div>
+      <main id="view"></main></div>
+    <nav class="tabbar">${[['dashboard', 'Home'], ['enquiries', 'Enquiries'], ['add', ''], ['orders', 'Orders'], ['more', 'More']].map(([k, l]) => k === 'add'
+      ? `<button class="tb-add" data-a="add" aria-label="Add enquiry">${SVG('<path d="M12 5v14M5 12h14"/>')}</button>`
+      : `<button class="tb${S.tab === k ? ' on' : ''}" ${k === 'more' ? 'data-a="menu"' : `data-tab="${k}"`}>${SVG(k === 'more' ? '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>' : ICONS[k])}<span>${l}</span>${k === 'enquiries' ? '<i class="tb-count" data-badge2 hidden></i>' : ''}</button>`).join('')}</nav></div>`;
+  $$('.side, .mtop, .scrim, .tabbar, .install-bar').forEach(el => el.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { document.body.classList.remove('nav-open'); return go(t.dataset.tab); }
     const a = e.target.closest('[data-a]'); if (!a) return;
     const k = a.dataset.a;
     if (k === 'out') logout(); else if (k === 'pw') changePassword(); else if (k === 'add') { document.body.classList.remove('nav-open'); enquiryForm(); }
     else if (k === 'menu') document.body.classList.toggle('nav-open');
+    else if (k === 'install') { document.body.classList.remove('nav-open'); installApp(); }
+    else if (k === 'dismiss') { try { localStorage.setItem('lz_install_dismissed', Date.now()); } catch (_) {} $('[data-install-bar]').hidden = true; }
   }));
+  refreshInstall();
   const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h;
   go(S.tab);
+  if (h === 'add') setTimeout(() => enquiryForm(), 300);
 }
 const RKEY = { enquiries: 'enq', orders: 'ord' };
 const PRESETS = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 3 months'], ['month', 'This month'], ['365', 'Last 12 months'], ['all', 'All time'], ['custom', 'Choose dates…']];
@@ -162,7 +171,7 @@ function applyRange() {
 }
 function go(tab) {
   S.tab = tab; history.replaceState(null, '', '#' + tab);
-  $$('.nav-item').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('.nav-item, .tb').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   clearInterval(S.liveTimer); if (S.map) { S.map.remove(); S.map = null; }
   S.rkey = RKEY[tab] || 'main'; applyRange();
   const v = $('#view'); v.innerHTML = '<div class="empty">Loading…</div>'; window.scrollTo(0, 0);
@@ -183,6 +192,7 @@ async function badges() {
   try {
     const d = await api('lz_enquiries_list', { p_f: { due: true, from: '2000-01-01' } });
     const b = $('[data-badge="enquiries"]'); if (b) { b.textContent = d.length; b.hidden = !d.length; }
+    const b2 = $('[data-badge2]'); if (b2) { b2.textContent = d.length; b2.hidden = !d.length; }
   } catch (_) {}
 }
 
@@ -687,6 +697,38 @@ document.addEventListener('click', e => {
   else if (e.target.id === 'modal') closeModal();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#modal').hidden) closeModal(); else closeDrawer(); } });
+
+/* ---------- install as an app ---------- */
+let installEvt = null;
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; refreshInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('LIVEEZE app installed'); refreshInstall(); });
+function refreshInstall() {
+  const show = !isStandalone();
+  $$('[data-install]').forEach(el => el.hidden = !show);
+  const bar = $('[data-install-bar]'); if (!bar) return;
+  let dismissed = 0; try { dismissed = +localStorage.getItem('lz_install_dismissed') || 0; } catch (_) {}
+  bar.hidden = !(show && window.innerWidth <= 900 && Date.now() - dismissed > 7 * 864e5);
+}
+async function installApp() {
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; if (r && r.outcome === 'accepted') toast('Installing…'); refreshInstall(); return; }
+  const share = SVG('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/>');
+  const steps = isIOS()
+    ? `<ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span class="ico">${share}</span> at the bottom (or top) of the screen.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. LIVEEZE appears on your home screen and opens full screen.</li></ol>`
+    : `<ol class="steps"><li>Open the browser menu <span class="ico">${SVG('<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>')}</span> (top right in Chrome).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Confirm. LIVEEZE appears with your other apps and opens full screen.</li></ol>`;
+  modal('Add LIVEEZE to your home screen', `<div class="install-hero"><img src="/admin/icons/icon-192.png" alt=""><div><b>LIVEEZE</b><span>Studio admin</span></div></div>${steps}`, async () => closeModal(), 'Got it');
+}
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }).catch(() => {}));
+
+/* phone view: tables become cards, each value labelled with its column name */
+new MutationObserver(() => {
+  $$('table:not([data-lb])').forEach(t => {
+    t.dataset.lb = 1; const hs = $$('thead th', t).map(th => th.textContent.trim());
+    if (hs.length) $$('tbody tr', t).forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i]) td.dataset.label = hs[i]; }));
+  });
+}).observe(document.body, { childList: true, subtree: true });
+window.addEventListener('resize', () => refreshInstall());
 
 start();
 })();
