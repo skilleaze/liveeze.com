@@ -136,7 +136,7 @@ function shell() {
   }).join('');
   $('#app').innerHTML = `<div class="layout">
     <aside class="side"><div class="logo"><img src="/assets/logo/wordmark-ivory.png" alt="LIVEEZE"></div>
-      <div class="quick-add"><button class="btn" data-a="add">+ Add enquiry</button></div>${groups}
+      <div class="quick-add"><button class="btn" data-a="add">+ Add new</button></div>${groups}
       <div class="install-side" data-install hidden><button class="btn" data-a="install">${SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')} Install app on this device</button></div>
       <div class="me"><div class="nm">${esc(S.me.name)}</div><div class="rl">${esc(S.me.role)}</div><button data-a="pw">Change password</button><button data-a="out">Sign out</button></div></aside>
     <div class="scrim" data-a="menu"></div>
@@ -144,13 +144,13 @@ function shell() {
       <div class="install-bar" data-install-bar hidden><img src="/admin/icons/icon-192.png" alt=""><div><b>Add LIVEEZE to your home screen</b><span>Opens like an app, full screen.</span></div><button class="btn sm" data-a="install">Add</button><button class="x" data-a="dismiss" aria-label="Not now">×</button></div>
       <main id="view"></main></div>
     <nav class="tabbar">${[['dashboard', 'Home'], ['enquiries', 'Enquiries'], ['add', ''], ['orders', 'Orders'], ['more', 'More']].map(([k, l]) => k === 'add'
-      ? `<button class="tb-add" data-a="add" aria-label="Add enquiry">${SVG('<path d="M12 5v14M5 12h14"/>')}</button>`
+      ? `<button class="tb-add" data-a="add" aria-label="Add enquiry or order">${SVG('<path d="M12 5v14M5 12h14"/>')}</button>`
       : `<button class="tb${S.tab === k ? ' on' : ''}" ${k === 'more' ? 'data-a="menu"' : `data-tab="${k}"`}>${SVG(k === 'more' ? '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>' : ICONS[k])}<span>${l}</span>${k === 'enquiries' ? '<i class="tb-count" data-badge2 hidden></i>' : ''}</button>`).join('')}</nav></div>`;
   $$('.side, .mtop, .scrim, .tabbar, .install-bar').forEach(el => el.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { document.body.classList.remove('nav-open'); return go(t.dataset.tab); }
     const a = e.target.closest('[data-a]'); if (!a) return;
     const k = a.dataset.a;
-    if (k === 'out') logout(); else if (k === 'pw') changePassword(); else if (k === 'add') { document.body.classList.remove('nav-open'); enquiryForm(); }
+    if (k === 'out') logout(); else if (k === 'pw') changePassword(); else if (k === 'add') { document.body.classList.remove('nav-open'); addChooser(); }
     else if (k === 'menu') document.body.classList.toggle('nav-open');
     else if (k === 'install') { document.body.classList.remove('nav-open'); installApp(); }
     else if (k === 'dismiss') { try { localStorage.setItem('lz_install_dismissed', Date.now()); } catch (_) {} $('[data-install-bar]').hidden = true; }
@@ -158,7 +158,7 @@ function shell() {
   refreshInstall();
   const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h;
   go(S.tab);
-  if (h === 'add') setTimeout(() => enquiryForm(), 300);
+  if (h === 'add') setTimeout(() => addChooser(), 300);
 }
 const RKEY = { enquiries: 'enq', orders: 'ord' };
 const PRESETS = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 3 months'], ['month', 'This month'], ['365', 'Last 12 months'], ['all', 'All time'], ['custom', 'Choose dates…']];
@@ -711,6 +711,18 @@ document.addEventListener('click', e => {
   else if (e.target.id === 'modal') closeModal();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#modal').hidden) closeModal(); else closeDrawer(); } });
+
+/* ---------- + button: choose what to add ---------- */
+function addChooser() {
+  if (!can('admin', 'sales')) return enquiryForm();
+  const m = $('#modal');
+  m.innerHTML = `<div class="modal-box chooser"><div class="mh"><h4>What do you want to add?</h4><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="mb"><button class="choice" data-pick="enq">${SVG(ICONS.enquiries)}<span><b>Add enquiry</b><i>A new lead: name, phone, what they need</i></span></button>
+    <button class="choice" data-pick="ord">${SVG(ICONS.orders)}<span><b>Add order</b><i>A confirmed project: price and payment received</i></span></button></div></div>`;
+  m.hidden = false;
+  $('[data-pick="enq"]', m).onclick = () => { closeModal(); enquiryForm(); };
+  $('[data-pick="ord"]', m).onclick = () => { closeModal(); newOrderForm(); };
+}
 
 /* ---------- install as an app ---------- */
 let installEvt = null;

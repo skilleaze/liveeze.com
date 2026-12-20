@@ -305,3 +305,14 @@ ol.steps .ico svg{width:16px;height:16px}
   .side{z-index:46}
 }
 @media(display-mode:standalone){ .install-side,.install-bar{display:none!important} }
+
+/* add chooser */
+.chooser{max-width:440px}
+.chooser .mb{display:flex;flex-direction:column;gap:10px;padding-bottom:22px}
+.choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);background:var(--white);border-radius:12px;padding:16px;cursor:pointer}
+.choice:hover{border-color:var(--beige);background:#faf7f1}
+.choice svg{width:26px;height:26px;flex:none;padding:10px;box-sizing:content-box;background:var(--sand);border-radius:10px;color:var(--charcoal)}
+.choice span{display:flex;flex-direction:column;gap:2px}
+.choice b{font-size:16px;font-weight:600}
+.choice i{font-style:normal;font-size:13px;color:var(--muted)}
+@media(max-width:900px){.chooser .mb{padding-bottom:calc(22px + env(safe-area-inset-bottom))}}

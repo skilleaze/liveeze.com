@@ -1,6 +1,6 @@
 /* LIVEEZE admin app: keeps the app shell available so it opens instantly from the home screen.
    Data calls to Supabase are never cached. */
-const CACHE = 'lz-admin-v1';
+const CACHE = 'lz-admin-v2';
 const SHELL = ['/admin', '/admin/admin.css', '/admin/admin.js', '/admin/ui.js', '/admin/manifest.webmanifest',
   '/admin/icons/icon-192.png', '/admin/icons/apple-180.png', '/assets/logo/wordmark-ivory.png', '/assets/logo/wordmark-charcoal.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
