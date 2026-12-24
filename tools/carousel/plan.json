@@ -752,5 +752,31 @@
    ]
   ],
   "caption_line": "The Concrete Jungle House. Design 30."
+ },
+ {
+  "no": 31,
+  "kicker": "Contemporary Kerala villa",
+  "title": "The Floating<br><em>Pond Villa</em>",
+  "specs": "4 BHK · 2 floors · pond",
+  "exterior": "Photorealistic architectural visualization, eye-level three-quarter front view of a contemporary Kerala family villa with a dramatic cantilevered upper floor over a glass-walled living area, white plaster, warm teak ceiling soffits, grey stone feature wall and a reflecting pond at the entrance. Setting: soft golden morning light, coconut palms, frangipani, lush lawn, stepping stones over the pond. Lush tropical landscaping, natural colours, warm interior glow where it suits the light, a premium car in the driveway where it fits. Shot on a full-frame camera, 24mm lens, vertical composition, high detail, magazine-quality real-estate photography. No text, no watermark, no logo, no people.",
+  "angle": "The exact same house as {ref}, same architecture, materials, colours and landscape, seen from the opposite front corner at eye level, showing another side of the house. Same light and setting: soft golden morning light, coconut palms, frangipani, lush lawn, stepping stones over the pond. Photorealistic architectural photography, 24mm lens, vertical composition, high detail. No text, no watermark, no people.",
+  "rooms": [
+   [
+    "living",
+    "Living room",
+    "Photorealistic interior visualization of a spacious living room in a contemporary Kerala family villa. Material palette: teak, ivory, stone, sage green. Large windows to a lush tropical garden, soft natural light, calm quiet luxury, beige, stone and forest green accents. Vertical composition, eye-level, 20-24mm lens, high detail, architectural magazine photography. No text, no watermark, no people."
+   ],
+   [
+    "kitchen",
+    "Kitchen & dining",
+    "Photorealistic interior visualization of an open kitchen with island and dining area in a contemporary Kerala family villa. Material palette: teak, ivory, stone, sage green. Large windows to a lush tropical garden, soft natural light, calm quiet luxury, beige, stone and forest green accents. Vertical composition, eye-level, 20-24mm lens, high detail, architectural magazine photography. No text, no watermark, no people."
+   ],
+   [
+    "bedroom",
+    "Master bedroom",
+    "Photorealistic interior visualization of a master bedroom with a feature headboard wall in a contemporary Kerala family villa. Material palette: teak, ivory, stone, sage green. Large windows to a lush tropical garden, soft natural light, calm quiet luxury, beige, stone and forest green accents. Vertical composition, eye-level, 20-24mm lens, high detail, architectural magazine photography. No text, no watermark, no people."
+   ]
+  ],
+  "caption_line": "The Floating Pond Villa. Design 31."
  }
 ]

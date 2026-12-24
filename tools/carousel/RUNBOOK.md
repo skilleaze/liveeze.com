@@ -1,10 +1,10 @@
 # LIVEEZE daily house carousel — runbook
 
-One new house design per day for 30 days (design 01 posted 24 Dec 2026, design 30 due 22 Jan 2027).
+One new house design per day: design 01 posted 24 Dec 2026, then designs 02–31 daily from 25 Dec 2026 to 23 Jan 2027 (30 days).
 Each day: a 6-slide carousel to the LIVEEZE Instagram and Facebook, plus a Reel of the same house to Instagram with licensed Instagram music.
 
 Files here:
-- `plan.json`: designs 02–30 (title, kicker, specs, exterior prompt, angle prompt with `{ref}`, three room prompts).
+- `plan.json`: designs 02–31 (title, kicker, specs, exterior prompt, angle prompt with `{ref}`, three room prompts).
 - `posted.json`: which design numbers are done, with Posteeze post ids. Pick the lowest `no` in plan.json that is not in `posted`.
 - `make.py <dir>`: builds `out/slide-1..6.jpg` (1080×1350) from `<dir>/meta.json` + generator PNGs. End card: services, ₹4,900 / AED 240, WhatsApp +91 91878 01229.
 - `reel.py <dir>`: builds `out/reel.mp4` (1080×1920, ~20 s, silent; music is added by Instagram at posting).
