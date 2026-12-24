@@ -15,6 +15,9 @@ Designs 02–04 were posted 24 Dec; 05–10 are **scheduled** 25–30 Dec in Pos
 - Also, before posting anything on any day, run postsListTool for today: if a LIVEEZE post whose text contains "Design NN." (a house design from this series) is already scheduled or published today, do not post another. Other posts on the account (for example the daily multilingual Reels) do not count.
 - After `scheduled_through`, continue with the steps below for the lowest design not in `posted`. If Dreamina has no credits, stop and tell the user.
 
+## Story rule (user, 24 Dec)
+No house Reels on the grid. Each design = carousel (Instagram + Facebook feed, 07:38 UTC) + the same `reel.mp4` posted as a **Story** on Instagram and Facebook (settings post_type=story, 08:08 UTC). User: everything we post also goes to Stories. Do NOT post the Reel as a feed post.
+
 ## Steps
 1. Clone/pull `skilleaze/liveeze.com` (remote may be named `github` or `origin`). Work dir: `/tmp/lz/cNN`.
 2. Images on **Dreamina** (the user's credits), canvas projectId `7c3e9a41-2b6d-4f80-9e15-a8d42c6f1b73` ("LIVEEZE – 30 day home carousels"), model `seedream_5.5`, ratio `3:4`, resolution `2K`, 9 credits each. clientRequestIds `lz-cNN-<name>-v1` (bump v only after a real failure).
