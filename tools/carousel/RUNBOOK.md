@@ -17,6 +17,8 @@ Designs 02–04 were posted 24 Dec; 05–10 are **scheduled** 25–30 Dec in Pos
 
 ## Story rule (user, 24 Dec)
 No house Reels on the grid. Each design = carousel (Instagram + Facebook feed, 07:38 UTC) + the same `reel.mp4` posted as a **Story** on Instagram and Facebook (settings post_type=story, 08:08 UTC). User: everything we post also goes to Stories. Do NOT post the Reel as a feed post.
+Daily 'Watch till the end' Reels (5/day, to 9 Mar 2027) stay as Reels; each also has an Instagram Story copy scheduled 1 minute after it (379 created 24 Dec). Any new Reel scheduled later also gets a Story copy.
+Images for designs 11+: Dreamina unlimited only works in the web canvas (Seedream 5.5, 2K, 3:4, max 4 images per run, 1 run at a time); the user downloads each set to Google Drive and we pick them up from there.
 
 ## Steps
 1. Clone/pull `skilleaze/liveeze.com` (remote may be named `github` or `origin`). Work dir: `/tmp/lz/cNN`.
