@@ -12,7 +12,7 @@ Files here:
 ## Step 0 (always first)
 Designs 02–10 are already **scheduled** in Posteeze (carousel 07:38 UTC, Reel 08:08 UTC, one design per day). `posted.json` has `scheduled_through` (UTC date).
 - If today's UTC date is on or before `scheduled_through`: do NOT make or post anything. Only run postsListTool for today and check the day's posts published; if one failed, retry it once with the same media, then message the user. Stop there.
-- Also, before posting anything on any day, run postsListTool for today: if the LIVEEZE Instagram already has a post scheduled or published today, do not post another.
+- Also, before posting anything on any day, run postsListTool for today: if a LIVEEZE post whose text contains "Design NN." (a house design from this series) is already scheduled or published today, do not post another. Other posts on the account (for example the daily multilingual Reels) do not count.
 - After `scheduled_through`, continue with the steps below for the lowest design not in `posted`. If Dreamina has no credits, stop and tell the user.
 
 ## Steps
