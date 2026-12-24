@@ -9,6 +9,12 @@ Files here:
 - `make.py <dir>`: builds `out/slide-1..6.jpg` (1080×1350) from `<dir>/meta.json` + generator PNGs. End card: services, ₹4,900 / AED 240, WhatsApp +91 91878 01229.
 - `reel.py <dir>`: builds `out/reel.mp4` (1080×1920, ~20 s, silent; music is added by Instagram at posting).
 
+## Step 0 (always first)
+Designs 02–10 are already **scheduled** in Posteeze (carousel 07:38 UTC, Reel 08:08 UTC, one design per day). `posted.json` has `scheduled_through` (UTC date).
+- If today's UTC date is on or before `scheduled_through`: do NOT make or post anything. Only run postsListTool for today and check the day's posts published; if one failed, retry it once with the same media, then message the user. Stop there.
+- Also, before posting anything on any day, run postsListTool for today: if the LIVEEZE Instagram already has a post scheduled or published today, do not post another.
+- After `scheduled_through`, continue with the steps below for the lowest design not in `posted`. If Dreamina has no credits, stop and tell the user.
+
 ## Steps
 1. Clone/pull `skilleaze/liveeze.com` (remote may be named `github` or `origin`). Work dir: `/tmp/lz/cNN`.
 2. Images on **Dreamina** (the user's credits), canvas projectId `7c3e9a41-2b6d-4f80-9e15-a8d42c6f1b73` ("LIVEEZE – 30 day home carousels"), model `seedream_5.5`, ratio `3:4`, resolution `2K`, 9 credits each. clientRequestIds `lz-cNN-<name>-v1` (bump v only after a real failure).
