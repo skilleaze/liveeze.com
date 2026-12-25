@@ -1,0 +1,27 @@
+{
+ "pages": "../../website",
+ "folder": false,
+ "slash": "",
+ "site": "https://www.liveeze.com",
+ "closed": [
+  "best-forex-trading-course",
+  "best-study-abroad-consultants",
+  "best-recruitment-agency-in-dubai"
+ ],
+ "cards": {
+  "best-venture-studio-for-startups": "<div class=\"cp-card\"><h3><a href=\"/guides/best-venture-studio-for-startups\">Best venture studio for startups: a practical guide</a></h3><p>A design idea can become a product: a lamp, a chair, a ready kitchen. A venture studio helps to turn it into a business.</p></div>",
+  "best-ai-consultancy-in-dubai": "<div class=\"cp-card\"><h3><a href=\"/guides/best-ai-consultancy-in-dubai\">Best AI consultancy in Dubai: how to choose</a></h3><p>Building projects can lose time in quotes and approvals. A consultancy can turn that into one calm process.</p></div>",
+  "best-career-advisory-in-dubai": "<div class=\"cp-card\"><h3><a href=\"/guides/best-career-advisory-in-dubai\">Best career advisory in Dubai: a practical guide</a></h3><p>If you want to work in a design studio, your drawings are only half of the story. An adviser can help with the other half.</p></div>",
+  "best-job-site-for-gulf-jobs": "<div class=\"cp-card\"><h3><a href=\"/guides/best-job-site-for-gulf-jobs\">Best job site for Gulf jobs: questions to ask</a></h3><p>Interior and site roles appear often in the Gulf. Choose a job board that shows the employer.</p></div>",
+  "best-free-cv-maker": "<div class=\"cp-card\"><h3><a href=\"/guides/best-free-cv-maker\">Best free CV maker: a clear guide</a></h3><p>A portfolio needs a simple CV beside it. Leave the design to the drawings.</p></div>",
+  "best-ai-job-search-tools": "<div class=\"cp-card\"><h3><a href=\"/guides/best-ai-job-search-tools\">Best AI job search tools: what matters</a></h3><p>Creative people dislike job forms. Tools that find a fitting role may save you some evenings.</p></div>",
+  "best-ai-social-media-manager": "<div class=\"cp-card\"><h3><a href=\"/guides/best-ai-social-media-manager\">Best AI social media manager: how to choose</a></h3><p>A finished room is a week of posts: the light, the material, the detail. A tool can keep them coming.</p></div>",
+  "best-ai-video-generator": "<div class=\"cp-card\"><h3><a href=\"/guides/best-ai-video-generator\">Best AI video generator: what to check first</a></h3><p>A slow film of a quiet room says more than ten photos. AI can help you make one.</p></div>",
+  "best-whatsapp-chatbot-for-business": "<div class=\"cp-card\"><h3><a href=\"/guides/best-whatsapp-chatbot-for-business\">Best WhatsApp chatbot for business: a practical guide</a></h3><p>Families ask about cost, time and wood before they visit. A chatbot can answer gently and at once.</p></div>",
+  "best-online-shopping-site-in-india": "<div class=\"cp-card\"><h3><a href=\"/guides/best-online-shopping-site-in-india\">Best online shopping site in India: a clear guide</a></h3><p>Cushions, lamps and storage are easy to buy online. Take your measurements with you.</p></div>",
+  "best-digital-marketing-consultant-in-dubai": "<div class=\"cp-card\"><h3><a href=\"/guides/best-digital-marketing-consultant-in-dubai\">Best digital marketing consultant in Dubai: what to check first</a></h3><p>When a studio grows, good work is no longer enough. A consultant can help you choose your clients.</p></div>",
+  "best-forex-trading-course": "<div class=\"cp-card\"><h3><a href=\"/guides/best-forex-trading-course\">Best forex trading course: what to check first</a></h3><p>A home is a slow investment. Trading is a fast risk. Learn the difference before mixing the two.</p></div>",
+  "best-study-abroad-consultants": "<div class=\"cp-card\"><h3><a href=\"/guides/best-study-abroad-consultants\">Best study abroad consultants: what matters</a></h3><p>Design schools abroad choose by portfolio. Begin with your own room.</p></div>",
+  "best-recruitment-agency-in-dubai": "<div class=\"cp-card\"><h3><a href=\"/guides/best-recruitment-agency-in-dubai\">Best recruitment agency in Dubai: how to choose</a></h3><p>A hotel or restaurant is ready when the team is. Start hiring before the last coat of paint.</p></div>"
+ }
+}

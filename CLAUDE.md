@@ -3,7 +3,7 @@
 Follow these rules for every design, page, document or asset made for LIVEEZE.
 
 ## Workflow
-- The live site is `website/` (plain HTML + CSS, no build step). Vercel serves `website/` as configured in `vercel.json`.
+- The site is `website/` (plain HTML + CSS). `node seo/build.mjs` copies it to `dist/` and adds the city and service pages (`/city/keyword`); Vercel runs it on every deploy and serves `dist/`. City data: `seo/data/cities.mjs` (raise `LIVE_BATCH` to open more cities). Services: `seo/data/services.mjs`.
 - Every push to `main` deploys automatically to liveeze.com via Vercel's GitHub integration.
 - Portfolio: `website/portfolio.html` (served at /portfolio) with 12 collections from the client's PDFs; images in `website/assets/portfolio/<collection>/NN.jpg` (+ `NN-s.jpg` thumbnails); client confirmed rights to use all designs except the AeshDecorStudio-watermarked commercial image (excluded). Homepage `#portfolio` section links to each collection (/portfolio#kitchen etc.).
 - Look (client request "luxury, not fancy"): restraint over effects. No marquee, no hero dust, no "tap for sound" hint. Hairline buttons with soft fill on hover, small widely tracked labels, generous section spacing, slow subtle reveals and image hovers (scale ≤ 1.03). The "Quiet luxury refinement" block at the end of styles.css holds these overrides.

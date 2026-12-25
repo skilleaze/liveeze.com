@@ -1,6 +1,6 @@
 {
-  "buildCommand": "",
-  "outputDirectory": "website",
+  "buildCommand": "node seo/build.mjs",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [
