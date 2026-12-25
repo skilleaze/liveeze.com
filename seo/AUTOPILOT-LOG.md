@@ -32,7 +32,7 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 ## Listings
 | Site | Address | Status | Last checked |
 |---|---|---|---|
-| Google Business Profile | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Google Business Profile | Skilleaze Google account, Business Profile Manager | created 26 Dec 2026 as service-area business (6 build towns, phone, website, WhatsApp chat), NOT verified: Google needs a private mailing address (hidden from the public) to send verification | 26 Dec 2026 |
 | Bing Places | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
 | Apple Business Connect | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
 | LinkedIn company page | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
