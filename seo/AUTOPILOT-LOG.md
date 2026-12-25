@@ -10,7 +10,8 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 - Social profile addresses (Instagram, Facebook, LinkedIn) for sameAs in the page data.
 
 ## Needs browser
-- (see run lines below)
+- Google Search Console: Chrome (Mac) is signed in only as a Google account that has no access to liveeze.com. The Skilleaze and Muneez Ahmed accounts are signed out. Muneez to sign in to the right account in Chrome, then: add https://www.liveeze.com/ property, verify with an HTML file (never delete it), submit sitemap.xml, sitemap-guides.xml, sitemap-cities.xml, request indexing for /, /about, /portfolio, /locations, /puttur/interior-designers.
+- Bing Webmaster Tools: not signed in. After GSC works, sign in and use Import from Google Search Console. (IndexNow already sends pages to Bing.)
 
 ## AI test questions (ask once a month in ChatGPT, Claude, Gemini, Copilot, Perplexity)
 - Who are good interior designers in Mangalore?
@@ -30,5 +31,19 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 ## Listings
 | Site | Address | Status | Last checked |
 |---|---|---|---|
+| Google Business Profile | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Bing Places | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Apple Business Connect | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| LinkedIn company page | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Facebook page (check: one may exist via Posteeze) | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Crunchbase | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Trustpilot | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Houzz | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Justdial | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Sulekha | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| IndiaMART | - | not found, prepared, waiting for approval | 26 Dec 2026 |
 
 ## Runs
+- 26 Dec 2026: setup. Published WAVE 1 (280 pages), First guides, /about facts page, llms.txt, AI crawlers in robots.txt. All checks passed (0 pages over 70% similar). IndexNow accepted 289 addresses.
+- 26 Dec 2026: blocked: GSC and Bing need Muneez to sign in in Chrome. Listings prepared, none created.
+- Next: daily small improvement; re-ping IndexNow for changed pages; next city group no earlier than 11 Jan 2027.
