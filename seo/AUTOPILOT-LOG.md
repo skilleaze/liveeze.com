@@ -5,11 +5,12 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 ## Needs Muneez
 - Which towns do you really build in? Today: Puttur, Sullia, Bantwal, Mangalore, Udupi, Kasaragod.
 - Is info@liveeze.com working? (CLAUDE.md still calls it a placeholder.)
-- Business listings: approve the list and text (sent in chat 26 Dec 2026) before anything is created.
+- Business listings: APPROVED 26 Dec 2026. Login: Skilleaze Google account (Muneez signs in himself). Phone shown on listings: the LIVEEZE WhatsApp number (allowed on listings only, never in posts or ads). Address: service area only (the six build towns), no public address.
 - Google Business Profile: confirm Liveeze meets customers in person and give the real address, or skip it.
 - Social profile addresses (Instagram, Facebook, LinkedIn) for sameAs in the page data.
 
 ## Needs browser
+- Listings: Muneez to sign in to the Skilleaze Google account in Chrome (Mac), then create the approved listings one by one with the text in the chat of 26 Dec 2026.
 - Google Search Console: Chrome (Mac) is signed in only as a Google account that has no access to liveeze.com. The Skilleaze and Muneez Ahmed accounts are signed out. Muneez to sign in to the right account in Chrome, then: add https://www.liveeze.com/ property, verify with an HTML file (never delete it), submit sitemap.xml, sitemap-guides.xml, sitemap-cities.xml, request indexing for /, /about, /portfolio, /locations, /puttur/interior-designers.
 - Bing Webmaster Tools: not signed in. After GSC works, sign in and use Import from Google Search Console. (IndexNow already sends pages to Bing.)
 
@@ -31,17 +32,17 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 ## Listings
 | Site | Address | Status | Last checked |
 |---|---|---|---|
-| Google Business Profile | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Bing Places | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Apple Business Connect | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| LinkedIn company page | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Facebook page (check: one may exist via Posteeze) | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Crunchbase | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Trustpilot | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Houzz | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Justdial | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| Sulekha | - | not found, prepared, waiting for approval | 26 Dec 2026 |
-| IndiaMART | - | not found, prepared, waiting for approval | 26 Dec 2026 |
+| Google Business Profile | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Bing Places | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Apple Business Connect | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| LinkedIn company page | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Facebook page | facebook.com/profile.php?id=61596959709089 | exists (the page Posteeze posts to). A second, older Liveeze page also exists (id 61596922858326). | 26 Dec 2026 |
+| Crunchbase | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Trustpilot | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Houzz | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Justdial | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| Sulekha | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
+| IndiaMART | - | approved, waiting for Muneez to sign in to the Skilleaze Google account in Chrome | 26 Dec 2026 |
 
 ## Runs
 - 26 Dec 2026: setup. Published WAVE 1 (280 pages), First guides, /about facts page, llms.txt, AI crawlers in robots.txt. All checks passed (0 pages over 70% similar). IndexNow accepted 289 addresses.
