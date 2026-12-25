@@ -47,3 +47,6 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 - 26 Dec 2026: setup. Published WAVE 1 (280 pages), First guides, /about facts page, llms.txt, AI crawlers in robots.txt. All checks passed (0 pages over 70% similar). IndexNow accepted 289 addresses.
 - 26 Dec 2026: blocked: GSC and Bing need Muneez to sign in in Chrome. Listings prepared, none created.
 - Next: daily small improvement; re-ping IndexNow for changed pages; next city group no earlier than 11 Jan 2027.
+- 26 Dec 2026 (Sat run): 2 minute check passed (site, sitemaps, robots.txt, llms.txt, build, both checks). AI search: /about opening answer now 58 words and names the build towns and The Eaze Group, matching llms.txt; replaced the unsourced "many clients plan from abroad" with a plain statement of what online design offers. Facts match on home, /about and llms.txt (same name, email, build towns); sameAs still waits for profile addresses.
+- 26 Dec 2026 (Sat run): listing follow-up: the Facebook page check through Posteeze was skipped, because it means switching Posteeze's active business away from BRANDEEZE, which other routines may rely on. All listings still wait for Muneez's approval.
+- Next: Sunday: plan next week's social posts (plan only, Posteeze autopilot already runs) and write the 5 line weekly summary.
