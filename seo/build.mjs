@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { SERVICES } from "./data/services.mjs";
 import { CLIMATE } from "./data/climate.mjs";
 import { CITIES, LIVE_BATCH, BUILD_CITIES, WAVE, FIRST } from "./data/cities.mjs";
+import { LOCAL } from "./data/local.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "website"), OUT = path.join(ROOT, "dist"), SITE = "https://www.liveeze.com";
@@ -21,6 +22,11 @@ const trim = (s, n) => { if (s.length <= n) return s; const c = s.slice(0, n + 1
 const rank = (c) => (FIRST.includes(c.slug) ? FIRST.indexOf(c.slug) : FIRST.length);
 const live = CITIES.filter((c) => c.batch <= LIVE_BATCH).map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]).slice(0, 8 * WAVE);
 const bySlug = Object.fromEntries(SERVICES.map((s) => [s.slug, s]));
+// Which local sentence (seo/data/local.mjs brief) fits each service
+const BRIEF = { "office-interior-design": "work", "restaurant-interior-design": "food", "cafe-interior-design": "food", "hotel-interior-design": "stay", "kitchen-design": "kitchen", "modular-kitchen-design": "kitchen", "bathroom-design": "bath", "wardrobe-design": "store", "tv-unit-design": "store", "furniture-layout": "store", "custom-furniture": "store", "balcony-design": "outdoor", "landscape-design": "outdoor", "3d-house-design": "build3d", "3d-rendering-services": "build3d", "house-front-design": "build3d", "facade-design": "build3d", "lighting-design": "light", "material-selection": "materials", "interior-contractors": "materials", "building-contractors": "materials" };
+const L = (c) => LOCAL[c.slug] || {};
+const about = (c) => L(c).about || CLIMATE[c.climate].about;
+const brief = (s, c) => (L(c).brief || {})[BRIEF[s.slug] || "home"] || "";
 const servicesIn = (c) => SERVICES.filter((s) => s.scope === "design" || BUILD_CITIES.includes(c.slug));
 
 /* checks */
@@ -100,8 +106,8 @@ const canWork = (c) => BUILD_CITIES.includes(c.slug)
 function servicePage(s, c) {
   const url = `/${c.slug}/${s.slug}`, h1 = `${s.name} in ${c.name}`, title = `${h1} | LIVEEZE`, k = CLIMATE[c.climate], seed = url;
   const desc = trim(`${s.lead.replace(/\.$/, "")} in ${c.name}. ${s.get.slice(0, 2).map((g) => g[0]).join(" and ").toLowerCase().replace(/3d/g, "3D").replace(/^./, (x) => x.toUpperCase())} included. Start with a consultation.`, 158);
-  const faqs = [...s.faqs, canWork(c), [`What should homes and workplaces in ${c.name} plan for?`, `${k.about} ${k[s.group]}`]];
-  const local = `<section class="ct-local" data-sound><div class="ct-wrap ct-two"><div><p class="eyebrow">${esc(c.name)}</p><h2 class="h2">${esc(pick(seed + "l", [`Designed for ${c.name}.`, `What ${c.name} asks of a design.`, `${c.name}, considered.`]))}</h2></div><div><p class="body">${esc(c.note)}</p><p class="body">${esc(c.homes)}</p><p class="body">${esc(k.about)} ${esc(k[s.group])}</p></div></div></section>`;
+  const faqs = [...s.faqs, canWork(c), [`What should homes and workplaces in ${c.name} plan for?`, `${about(c)} ${brief(s, c) || k[s.group]}`]];
+  const local = `<section class="ct-local" data-sound><div class="ct-wrap ct-two"><div><p class="eyebrow">${esc(c.name)}</p><h2 class="h2">${esc(pick(seed + "l", [`Designed for ${c.name}.`, `What ${c.name} asks of a design.`, `${c.name}, considered.`]))}</h2></div><div><p class="body">${esc(c.note)}</p>${L(c).local ? `<p class="body">${esc(L(c).local)}</p>` : ""}<p class="body">${esc(c.homes)} ${esc(brief(s, c))}</p><p class="body">${esc(about(c))} ${esc(k[s.group])}</p>${L(c).lang ? `<p class="body">Languages you will hear in ${esc(c.name)}: ${esc(L(c).lang)}.</p>` : ""}</div></div></section>`;
   const get = `<section class="ct-get" data-sound><div class="ct-wrap"><p class="eyebrow">What you receive</p><h2 class="h2">Clear results at every stage.</h2><div class="ct-cards">${s.get.map(([a, b]) => `<div class="ct-card"><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join("")}</div></div></section>`;
   const pics = gallery(s.col, seed);
   const work = `<section class="ct-work" data-sound><div class="ct-wrap"><div class="section-head section-head-row"><div><p class="eyebrow">From our portfolio</p><h2 class="h2">${esc(PF_NAME[s.col])}</h2></div><a class="btn btn-dark" href="/portfolio#${s.col}">See the collection</a></div><div class="ct-pics">${pics.map((p) => `<a href="/portfolio#${s.col}"><img src="/${p.thumb}" alt="${esc(PF_NAME[s.col])} design by LIVEEZE" loading="lazy"></a>`).join("")}</div></div></section>`;
@@ -109,13 +115,13 @@ function servicePage(s, c) {
   const rel = s.related.map((r) => bySlug[r]).filter((r) => servicesIn(c).includes(r));
   const more = `<section class="ct-more"><div class="ct-wrap ct-two"><div><p class="eyebrow">More in ${esc(c.name)}</p>${links([...rel.map((r) => [`${r.name} in ${c.name}`, `/${c.slug}/${r.slug}`]), [`All services in ${c.name}`, `/${c.slug}`]])}</div><div><p class="eyebrow">Nearby</p>${links([...nearby(c).filter((n) => servicesIn(n).includes(s)).map((n) => [`${s.name} in ${n.name}`, `/${n.slug}/${s.slug}`]), [`${s.name}, all cities`, `/services/${s.slug}`]])}</div></div></section>`;
   return page({ url, title, desc, h1, lead: s.lead, eyebrow: `${c.name} · ${c.country}`, img: heroFor(s.group, seed + "h"), trail: [["Home", "/"], [c.name, `/${c.slug}`], [s.name, url]],
-    body: intro + local + get + work + PROCESS + faqHtml(faqs) + more,
+    body: intro + local + get + work + faqHtml(faqs) + more,
     schema: [{ "@type": "Service", name: h1, serviceType: s.name, description: s.lead, url: SITE + url, provider: { "@id": SITE + "/#organization" }, areaServed: { "@type": "City", name: c.name, containedInPlace: { "@type": "Country", name: c.country === "UAE" ? "United Arab Emirates" : c.country } } }, faqSchema(faqs)] });
 }
 /* city page */
 function cityPage(c) {
   const url = `/${c.slug}`, h1 = `Interior design in ${c.name}`, k = CLIMATE[c.climate], list = servicesIn(c);
-  const body = `<section class="ct-local"><div class="ct-wrap ct-two"><div><p class="eyebrow">${esc(c.country)}</p><h2 class="h2">One studio for ${esc(c.name)}.</h2></div><div><p class="body">${esc(c.note)}</p><p class="body">${esc(c.homes)}</p><p class="body">${esc(k.about)}</p></div></div></section>
+  const body = `<section class="ct-local"><div class="ct-wrap ct-two"><div><p class="eyebrow">${esc(c.country)}</p><h2 class="h2">One studio for ${esc(c.name)}.</h2></div><div><p class="body">${esc(c.note)}</p>${L(c).local ? `<p class="body">${esc(L(c).local)}</p>` : ""}<p class="body">${esc(c.homes)}</p><p class="body">${esc(about(c))}</p>${L(c).lang ? `<p class="body">Languages you will hear in ${esc(c.name)}: ${esc(L(c).lang)}.</p>` : ""}</div></div></section>
 <section class="ct-get"><div class="ct-wrap"><p class="eyebrow">Services</p><h2 class="h2">Everything we offer in ${esc(c.name)}.</h2>${links(list.map((s) => [`${s.name} in ${c.name}`, `/${c.slug}/${s.slug}`])).replace("ct-links", "ct-links ct-cols")}</div></section>
 <section class="ct-intro"><div class="ct-wrap"><p class="eyebrow">Planning here</p><h2 class="h2">What the climate asks for.</h2><div class="ct-cards">${[["Rooms", k.rooms], ["Kitchens and bathrooms", k.wet], ["Outside", k.outside], ["Materials", k.materials]].map(([a, b]) => `<div class="ct-card"><h3>${a}</h3><p>${esc(b)}</p></div>`).join("")}</div></div></section>
 ${faqHtml([canWork(c), ["Can I hire you for one service only?", "Yes. You can choose one service, such as 3D design, lighting or a consultation, or let us take the whole project."]])}
@@ -128,6 +134,7 @@ function serviceHub(s) {
   const url = `/services/${s.slug}`, cs = live.filter((c) => servicesIn(c).includes(s));
   const body = `<section class="ct-intro"><div class="ct-wrap ct-two"><div><p class="eyebrow">The service</p><h2 class="h2">How we approach it.</h2></div><div><p class="body">${esc(s.what)}</p></div></div></section>
 <section class="ct-get"><div class="ct-wrap"><p class="eyebrow">What you receive</p><h2 class="h2">Clear results at every stage.</h2><div class="ct-cards">${s.get.map(([a, b]) => `<div class="ct-card"><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join("")}</div></div></section>
+${PROCESS}
 ${faqHtml(s.faqs)}
 <section class="ct-more"><div class="ct-wrap"><p class="eyebrow">By city</p><h2 class="h2">${esc(s.name)} near you.</h2>${countries(cs).map(([n, x]) => `<h3 class="ct-h3">${esc(n)}</h3>${links(x.map((c) => [`${s.name} in ${c.name}`, `/${c.slug}/${s.slug}`])).replace("ct-links", "ct-links ct-cols")}`).join("")}</div></section>`;
   return page({ url, title: `${s.name} | LIVEEZE`, desc: trim(`${s.lead} From LIVEEZE, an interior architecture, design and build studio. Start with a consultation.`, 158), h1: s.name, lead: s.lead, eyebrow: "Services", img: heroFor(s.group, url), trail: [["Home", "/"], ["Services", "/#services"], [s.name, url]], body, schema: [faqSchema(s.faqs)] });
