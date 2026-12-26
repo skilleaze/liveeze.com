@@ -11,8 +11,6 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 
 ## Needs browser
 - Listings: Muneez to sign in to the Skilleaze Google account in Chrome (Mac), then create the approved listings one by one with the text in the chat of 26 Dec 2026.
-- Google Search Console: Chrome (Mac) is signed in only as a Google account that has no access to liveeze.com. The Skilleaze and Muneez Ahmed accounts are signed out. Muneez to sign in to the right account in Chrome, then: add https://www.liveeze.com/ property, verify with an HTML file (never delete it), submit sitemap.xml, sitemap-guides.xml, sitemap-cities.xml, request indexing for /, /about, /portfolio, /locations, /puttur/interior-designers.
-- Bing Webmaster Tools: not signed in. After GSC works, sign in and use Import from Google Search Console. (IndexNow already sends pages to Bing.)
 
 ## AI test questions (ask once a month in ChatGPT, Claude, Gemini, Copilot, Perplexity)
 - Who are good interior designers in Mangalore?
@@ -54,3 +52,6 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 - 26 Dec 2026 (Sat 05:33 Dubai run): 2 minute check passed (site, /about, robots.txt, sitemap, llms.txt and a city page answer 200; build 290 pages, check.py bad 0 with no duplicates, 0 pairs over 0.70). AI search: the service pages did not yet open with a 40 to 60 word direct answer; started with Landscape design, whose intro is now a 54 word answer ("Landscape design is the plan for everything outside the walls..."). 9 pages changed: /services/landscape-design and landscape-design in the 8 open cities. Checked on phone and computer size.
 - 26 Dec 2026 (Sat 05:33 Dubai run): facts match on home, /about and llms.txt. Listing follow-up: nothing new possible from the cloud, all listings, GSC and Bing still wait for Muneez to sign in in Chrome (see Needs browser). Nothing new for Muneez.
 - Next: on later Saturdays or Tuesdays, give the other 30 service pages the same 40 to 60 word opening answer, at most 10 pages a day (one service = 9 pages). Sunday: plan next week's social posts (plan only) and write the 5 line weekly summary.
+- 26 Dec 2026: Search Console is the Domain property sc-domain:liveeze.com in tech.skilleaze@gmail.com. Submitted sitemap-cities.xml (read at once: 280 pages, Success), sitemap-guides.xml, re-sent sitemap.xml. Requested indexing for /puttur/interior-designers, /about, /locations; daily request quota then ran out (/guides, /portfolio still to request on a later day).
+- 26 Dec 2026: Bing Webmaster Tools: liveeze.com imported from Search Console (tech.skilleaze, read-only link), the 3 sitemaps submitted, processing.
+- Next: request indexing for /guides and /portfolio; check GSC Pages report after a week.
