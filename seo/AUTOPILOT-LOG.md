@@ -8,8 +8,10 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 - Business listings: APPROVED 26 Dec 2026. Login: Skilleaze Google account (Muneez signs in himself). Phone shown on listings: the LIVEEZE WhatsApp number (allowed on listings only, never in posts or ads). Address: service area only (the six build towns), no public address.
 - Google Business Profile: confirm Liveeze meets customers in person and give the real address, or skip it.
 - Social profile addresses (Instagram, Facebook, LinkedIn) for sameAs in the page data.
+- Phone number in posts (found 27 Dec 2026): AUTOPILOT.md says never show a phone or WhatsApp number in reels or social posts, but tools/carousel/RUNBOOK.md puts WhatsApp +91 91878 01229 on the carousel end card and in every carousel caption. Which rule wins? Until you answer, the SEO autopilot plans posts without the number and does not touch the carousel routine.
 
 ## Needs browser
+- Search Console: request indexing for /guides and /portfolio (quota ran out on 26 Dec).
 - Listings: Muneez to sign in to the Skilleaze Google account in Chrome (Mac), then create the approved listings one by one with the text in the chat of 26 Dec 2026.
 
 ## AI test questions (ask once a month in ChatGPT, Claude, Gemini, Copilot, Perplexity)
@@ -27,7 +29,14 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 - First, published 26 Dec 2026: best-sketch-to-3d-software, best-food-suppliers-in-dubai, best-digital-marketing-agency-in-mangalore.
 - Later guides: earliest 26 Jan 2027, at most one a week, each with something real added.
 
-## Listings
+## Social plan (plan only; the Posteeze routines post)
+Week of 28 Dec 2026 to 3 Jan 2027, 5 posts, no phone or WhatsApp number, calm tone, words changed per network:
+- Mon 28 Dec, teach: "What landscape design covers": paths, lawns, shade, planting, outdoor light, from /services/landscape-design. Instagram carousel, Facebook post.
+- Tue 29 Dec, real work: one collection from /portfolio (for example the kitchen designs), called designs, not finished client projects. Instagram carousel, Facebook post.
+- Wed 30 Dec, from a page with its link: "Interior designers in Puttur", link www.liveeze.com/puttur/interior-designers. Facebook and LinkedIn (once the LinkedIn page exists).
+- Thu 31 Dec, teach: "Why we design in 3D before anything is built": see layout, light and materials before money is spent. Instagram, Facebook.
+- Fri 1 Jan, question: "What would you change first in your home this year: kitchen, living room or bedroom?" Instagram Story poll, Facebook post.
+
 | Site | Address | Status | Last checked |
 |---|---|---|---|
 | Google Business Profile | Skilleaze Google account, Business Profile Manager | created 26 Dec 2026 as service-area business (6 build towns, phone, website, WhatsApp chat), NOT verified: Google needs a private mailing address (hidden from the public) to send verification | 26 Dec 2026 |
@@ -55,3 +64,6 @@ Each run adds three lines at the bottom: date, what was done, what is next. Neve
 - 26 Dec 2026: Search Console is the Domain property sc-domain:liveeze.com in tech.skilleaze@gmail.com. Submitted sitemap-cities.xml (read at once: 280 pages, Success), sitemap-guides.xml, re-sent sitemap.xml. Requested indexing for /puttur/interior-designers, /about, /locations; daily request quota then ran out (/guides, /portfolio still to request on a later day).
 - 26 Dec 2026: Bing Webmaster Tools: liveeze.com imported from Search Console (tech.skilleaze, read-only link), the 3 sitemaps submitted, processing.
 - Next: request indexing for /guides and /portfolio; check GSC Pages report after a week.
+- 27 Dec 2026 (Sun 05:33 Dubai run): 2 minute check passed (home, /about, robots.txt with 3 sitemaps, sitemap.xml, llms.txt, /guides, a city page and /services/landscape-design answer 200; the Saturday landscape answer is live; build 290 pages, check.py bad 0 with no duplicate titles, descriptions or canonicals, 0 pairs over 0.70). Planned next week's 5 social posts (see Social plan); nothing scheduled, the Posteeze routines keep posting.
+- 27 Dec 2026 weekly summary: (1) Setup done: WAVE 1 live, 290 pages, /about, llms.txt, AI crawlers allowed, IndexNow accepted 289 addresses. (2) Search Console (sc-domain:liveeze.com) has all 3 sitemaps, the city sitemap read with 280 pages; Bing imported. (3) Landscape design pages now open with a direct answer; 30 services still to do. (4) Google Business Profile created but not verified; other listings wait for Muneez's sign in. (5) Found a clash between the no-phone rule and the carousel runbook, asked Muneez (Needs Muneez). No click or index numbers yet; first report on Monday 4 Jan 2027.
+- Next: Monday 28 Dec: growth test is not due (next group no earlier than 11 Jan), so improve live pages instead: give the next service (e.g. interior-designers, 9 pages) the 40 to 60 word opening answer. Monday 4 Jan: first monthly report.
