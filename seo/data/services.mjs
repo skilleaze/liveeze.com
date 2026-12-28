@@ -5,9 +5,9 @@ const S = (slug, name, scope, group, col, lead, what, get, faqs, related) => ({ 
 export const SERVICES = [
 S("interior-designers", "Interior designers", "design", "rooms", "living",
  "Interior designers for homes and workplaces, with plans, 3D views, furniture, lighting and materials from one studio.",
- "Most projects lose their idea somewhere between the drawing and the finished room. We keep it in one place. One team plans the layout, shows it to you in 3D, and chooses the furniture, lighting and finishes with you, so each decision supports the next.",
+ "Interior designers plan how a home or workplace works and how it looks: the layout, storage, furniture, lighting, materials and joinery. At LIVEEZE one team does all of it and shows you each room in 3D before work begins, so every decision supports the next. You can start with one room or the whole space.",
  [["Layout plan", "Every room arranged around how you will use it."], ["3D views", "Your rooms shown realistically before any work begins."], ["Materials and lighting", "Finishes, colours and light chosen together."], ["Drawings to build from", "Clear dimensions and details for the people on site."]],
- [["What does an interior designer do?", "An interior designer plans how a space works and how it looks: layout, storage, lighting, materials, furniture and joinery. With LIVEEZE you also see the design in 3D before work begins."], ["Can I hire you for one room only?", "Yes. You can start with a single room or a single service and add more later."]],
+ [["What does an interior designer do?", "They turn how you want to live or work into a plan, drawings and choices you can build from. A good designer also weighs budget and daily use, so the room looks right and works every day."], ["Can I hire you for one room only?", "Yes. You can start with a single room or a single service and add more later."]],
  ["home-interior-design", "3d-house-design", "kitchen-design", "interior-design-consultant"]),
 S("interior-architecture", "Interior architecture", "design", "rooms", "living",
  "Interior architecture that shapes walls, ceilings, openings and joinery before a single finish is chosen.",
