@@ -36,6 +36,9 @@ def org():
         '@type': 'Organization', '@id': ORG, 'name': 'LIVEEZE', 'url': f'{BASE}/',
         'logo': {'@type': 'ImageObject', '@id': f'{BASE}/#logo', 'url': f'{BASE}/assets/icons/icon-512.png', 'width': 512, 'height': 512, 'caption': 'LIVEEZE'},
         'image': {'@id': f'{BASE}/#logo'}, 'email': EMAIL, 'slogan': 'Live exquisitely.', 'description': DESC,
+        'founder': {'@type': 'Person', 'name': 'Aseeb', 'jobTitle': 'Co-founder'},
+        'parentOrganization': {'@type': 'Organization', 'name': 'The Eaze Group', 'url': 'https://www.theeazegroup.com/'},
+        'sameAs': ['https://www.facebook.com/profile.php?id=61596959709089'],
     }
 
 
@@ -165,6 +168,13 @@ inject(os.path.join(SITE, 'projects', 'marhaba-manzil.html'), ld([
 ]))
 
 # ---------- Sitemap with images ----------
+import subprocess
+try:
+    ABOUT_DAY = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', 'website/about.html'], capture_output=True, text=True, cwd=os.path.dirname(SITE)).stdout.strip() or TODAY
+except Exception:
+    ABOUT_DAY = TODAY
+
+
 def img(loc, title):
     return f'    <image:image><image:loc>{loc}</image:loc><image:title>{html.escape(title)}</image:title></image:image>'
 
@@ -181,6 +191,7 @@ sm = ['<?xml version="1.0" encoding="UTF-8"?>',
       f'  <url>\n    <loc>{pf_url}</loc>\n    <lastmod>{TODAY}</lastmod>\n' + '\n'.join(pf_imgs) + '\n  </url>',
       f'  <url>\n    <loc>{pj_url}</loc>\n    <lastmod>{TODAY}</lastmod>\n' + '\n'.join(img(u, t) for u, t in pj_imgs) + f'\n    <video:video><video:thumbnail_loc>{BASE}/assets/projects/marhaba-manzil/film-poster.jpg</video:thumbnail_loc><video:title>Marhaba Manzil, 3D walkthrough film</video:title><video:description>The whole home in one 3D film, from the gate to the courtyard and every room.</video:description><video:content_loc>{BASE}/assets/projects/marhaba-manzil/film.mp4</video:content_loc><video:duration>210</video:duration></video:video>\n  </url>',
       f'  <url>\n    <loc>{pv_url}</loc>\n    <lastmod>{TODAY}</lastmod>\n  </url>',
+      f'  <url>\n    <loc>{BASE}/about</loc>\n    <lastmod>{ABOUT_DAY}</lastmod>\n  </url>',
       '</urlset>', '']
 open(os.path.join(SITE, 'sitemap.xml'), 'w').write('\n'.join(sm))
 print('schema + sitemap written;', total, 'portfolio images')

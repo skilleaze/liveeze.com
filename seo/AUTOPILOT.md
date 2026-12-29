@@ -219,3 +219,4 @@ When setup is done, send me a short message: what was already there, what you se
 - Facts page: `website/about.html` (/about). AI file: `website/llms.txt`. robots.txt lists the AI crawlers and closes /admin.
 - Commit as `Muneez Ahmed <326057624+skilleaze@users.noreply.github.com>`. The git remote may be called `github` instead of `origin`.
 - Social posting already runs through Posteeze for LIVEEZE (daily house carousels and Stories, daily "Watch till the end" Reels with Story copies, see `tools/carousel/RUNBOOK.md`). Do not create a second social autopilot; the Sunday job only plans and reports.
+- Sitemap dates: `seo/lastmod.json` keeps a fingerprint and date for each city and service page, so `lastmod` changes only when a page really changes. Commit it together with any page change (the build updates it).

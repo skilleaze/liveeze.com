@@ -21,6 +21,18 @@ const low = (s) => s.split(" ").map((w) => (KEEP.test(w) ? w : w.toLowerCase()))
 const trim = (s, n) => { if (s.length <= n) return s; const c = s.slice(0, n + 1); const i = c.lastIndexOf(". "); return i > 90 ? c.slice(0, i + 1) : c.slice(0, c.lastIndexOf(" ")).replace(/[,;:]$/, "") + "."; };
 const rank = (c) => (FIRST.includes(c.slug) ? FIRST.indexOf(c.slug) : FIRST.length);
 const live = CITIES.filter((c) => c.batch <= LIVE_BATCH).map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]).slice(0, 8 * WAVE);
+// Pixel size of a JPEG or PNG, so every image gets width and height (no layout shift)
+const SIZE = {};
+const imgSize = (u) => {
+  if (SIZE[u]) return SIZE[u];
+  let w = 0, h = 0;
+  try {
+    const b = fs.readFileSync(path.join(SRC, u.replace(/^\//, "")));
+    if (b[0] === 0x89) { w = b.readUInt32BE(16); h = b.readUInt32BE(20); }
+    else for (let i = 2; i < b.length - 9;) { const m = b[i + 1], len = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; } i += 2 + len; }
+  } catch {}
+  return (SIZE[u] = w && h ? ` width="${w}" height="${h}"` : "");
+};
 const bySlug = Object.fromEntries(SERVICES.map((s) => [s.slug, s]));
 // Which local sentence (seo/data/local.mjs brief) fits each service
 const BRIEF = { "office-interior-design": "work", "restaurant-interior-design": "food", "cafe-interior-design": "food", "hotel-interior-design": "stay", "kitchen-design": "kitchen", "modular-kitchen-design": "kitchen", "bathroom-design": "bath", "wardrobe-design": "store", "tv-unit-design": "store", "furniture-layout": "store", "custom-furniture": "store", "balcony-design": "outdoor", "landscape-design": "outdoor", "3d-house-design": "build3d", "3d-rendering-services": "build3d", "house-front-design": "build3d", "facade-design": "build3d", "lighting-design": "light", "material-selection": "materials", "interior-contractors": "materials", "building-contractors": "materials" };
@@ -67,7 +79,7 @@ ${HEADLINKS}<link rel="stylesheet" href="/styles.css">
 </head>
 ${HEADER}<main id="main">
 <section class="pf-hero" data-sound>
-  <div class="pf-hero-media"><img src="${img}" alt="" fetchpriority="high"></div>
+  <div class="pf-hero-media"><img src="${img}" alt=""${imgSize(img)} fetchpriority="high"></div>
   <div class="pf-hero-shade"></div>
   <div class="pf-hero-inner">
     <p class="crumbs">${crumbs(trail)}</p>
@@ -110,7 +122,7 @@ function servicePage(s, c) {
   const local = `<section class="ct-local" data-sound><div class="ct-wrap ct-two"><div><p class="eyebrow">${esc(c.name)}</p><h2 class="h2">${esc(pick(seed + "l", [`Designed for ${c.name}.`, `What ${c.name} asks of a design.`, `${c.name}, considered.`]))}</h2></div><div><p class="body">${esc(c.note)}</p>${L(c).local ? `<p class="body">${esc(L(c).local)}</p>` : ""}<p class="body">${esc(c.homes)} ${esc(brief(s, c))}</p><p class="body">${esc(about(c))} ${esc(k[s.group])}</p>${L(c).lang ? `<p class="body">Languages you will hear in ${esc(c.name)}: ${esc(L(c).lang)}.</p>` : ""}</div></div></section>`;
   const get = `<section class="ct-get" data-sound><div class="ct-wrap"><p class="eyebrow">What you receive</p><h2 class="h2">Clear results at every stage.</h2><div class="ct-cards">${s.get.map(([a, b]) => `<div class="ct-card"><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join("")}</div></div></section>`;
   const pics = gallery(s.col, seed);
-  const work = `<section class="ct-work" data-sound><div class="ct-wrap"><div class="section-head section-head-row"><div><p class="eyebrow">From our portfolio</p><h2 class="h2">${esc(PF_NAME[s.col])}</h2></div><a class="btn btn-dark" href="/portfolio#${s.col}">See the collection</a></div><div class="ct-pics">${pics.map((p) => `<a href="/portfolio#${s.col}"><img src="/${p.thumb}" alt="${esc(PF_NAME[s.col])} design by LIVEEZE" loading="lazy"></a>`).join("")}</div></div></section>`;
+  const work = `<section class="ct-work" data-sound><div class="ct-wrap"><div class="section-head section-head-row"><div><p class="eyebrow">From our portfolio</p><h2 class="h2">${esc(PF_NAME[s.col])}</h2></div><a class="btn btn-dark" href="/portfolio#${s.col}">See the collection</a></div><div class="ct-pics">${pics.map((p) => `<a href="/portfolio#${s.col}"><img src="/${p.thumb}" alt="${esc(PF_NAME[s.col])} design by LIVEEZE"${imgSize("/" + p.thumb)} loading="lazy"></a>`).join("")}</div></div></section>`;
   const intro = `<section class="ct-intro" data-sound><div class="ct-wrap ct-two"><div><p class="eyebrow">The service</p><h2 class="h2">${esc(pick(seed + "i", ["The idea.", "How we approach it.", "Where we begin."]))}</h2></div><div><p class="body">${esc(s.what)}</p></div></div></section>`;
   const rel = s.related.map((r) => bySlug[r]).filter((r) => servicesIn(c).includes(r));
   const more = `<section class="ct-more"><div class="ct-wrap ct-two"><div><p class="eyebrow">More in ${esc(c.name)}</p>${links([...rel.map((r) => [`${r.name} in ${c.name}`, `/${c.slug}/${r.slug}`]), [`All services in ${c.name}`, `/${c.slug}`]])}</div><div><p class="eyebrow">Nearby</p>${links([...nearby(c).filter((n) => servicesIn(n).includes(s)).map((n) => [`${s.name} in ${n.name}`, `/${n.slug}/${s.slug}`]), [`${s.name}, all cities`, `/services/${s.slug}`]])}</div></div></section>`;
@@ -156,7 +168,27 @@ put("/locations", locations());
 for (const s of SERVICES) put(`/services/${s.slug}`, serviceHub(s));
 let n = 0;
 for (const c of live) { put(`/${c.slug}`, cityPage(c)); for (const s of servicesIn(c)) { put(`/${c.slug}/${s.slug}`, servicePage(s, c)); n++; } }
+// Width and height on every local image in the copied pages too (skips images sized by an inline style)
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (["admin", "social"].includes(e.name) && d === OUT ? [] : walk(path.join(d, e.name))) : e.name.endsWith(".html") ? [path.join(d, e.name)] : []));
+for (const f of walk(OUT)) {
+  const h = fs.readFileSync(f, "utf8");
+  const h2 = h.replace(/<img\b[^>]*>/g, (t) => {
+    if (/\swidth=|\sstyle=/.test(t)) return t;
+    const m = t.match(/\ssrc="([^"]+)"/);
+    if (!m || /^(https?:|data:)/.test(m[1])) return t;
+    const u = m[1].startsWith("/") ? m[1] : "/" + path.relative(OUT, path.resolve(path.dirname(f), m[1])).split(path.sep).join("/");
+    const sz = imgSize(u);
+    return sz ? t.replace(/\s*\/?>$/, (end) => sz + end) : t;
+  });
+  if (h2 !== h) fs.writeFileSync(f, h2);
+}
+// lastmod changes only when a page really changes (seo/lastmod.json keeps a fingerprint and date per address)
 const day = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(path.join(OUT, "sitemap-cities.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${day}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+const LM_FILE = path.join(ROOT, "seo/lastmod.json");
+const LM = fs.existsSync(LM_FILE) ? JSON.parse(fs.readFileSync(LM_FILE, "utf8")) : {};
+const lastmod = (u) => { const fp = hash(fs.readFileSync(path.join(OUT, u + ".html"), "utf8")).toString(36); if (!LM[u] || LM[u][0] !== fp) LM[u] = [fp, day]; return LM[u][1]; };
+const lm = Object.fromEntries(urls.map((u) => [u, lastmod(u)]));
+try { fs.writeFileSync(LM_FILE, JSON.stringify(Object.fromEntries(Object.keys(LM).sort().map((k) => [k, LM[k]])), null, 0).replace(/\],/g, "],\n") + "\n"); } catch {}
+fs.writeFileSync(path.join(OUT, "sitemap-cities.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${lm[u]}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 fs.appendFileSync(path.join(OUT, "robots.txt"), `Sitemap: ${SITE}/sitemap-cities.xml\n`);
 console.log(`Built ${n} service pages, ${live.length} cities, ${SERVICES.length} services, ${urls.length} new pages.`);
