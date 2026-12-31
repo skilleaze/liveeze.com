@@ -141,6 +141,8 @@ ${faqHtml([canWork(c), ["Can I hire you for one service only?", "Yes. You can ch
   return page({ url, title: `${h1} | LIVEEZE`, desc: trim(`Interior design in ${c.name} from LIVEEZE: homes, offices, kitchens, 3D house design, lighting and landscape. One studio from the first sketch. Start with a consultation.`, 158), h1, lead: `Homes, workplaces and hospitality spaces in ${c.name}, designed by one studio.`, eyebrow: c.country, img: heroFor("rooms", url), trail: [["Home", "/"], ["Locations", "/locations"], [c.name, url]], body });
 }
 /* service page with every city */
+// Our own guides that help readers of a service page (internal links only, service hubs only)
+const GUIDE_FOR = { "3d-house-design": [["Best sketch to 3D software: what matters", "/guides/best-sketch-to-3d-software"]], "3d-rendering-services": [["Best sketch to 3D software: what matters", "/guides/best-sketch-to-3d-software"]] };
 const countries = (cs) => [...new Set(cs.map((c) => c.country))].map((n) => [n, cs.filter((c) => c.country === n)]);
 function serviceHub(s) {
   const url = `/services/${s.slug}`, cs = live.filter((c) => servicesIn(c).includes(s));
@@ -148,7 +150,7 @@ function serviceHub(s) {
 <section class="ct-get"><div class="ct-wrap"><p class="eyebrow">What you receive</p><h2 class="h2">Clear results at every stage.</h2><div class="ct-cards">${s.get.map(([a, b]) => `<div class="ct-card"><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join("")}</div></div></section>
 ${PROCESS}
 ${faqHtml(s.faqs)}
-<section class="ct-more"><div class="ct-wrap"><p class="eyebrow">By city</p><h2 class="h2">${esc(s.name)} near you.</h2>${countries(cs).map(([n, x]) => `<h3 class="ct-h3">${esc(n)}</h3>${links(x.map((c) => [`${s.name} in ${c.name}`, `/${c.slug}/${s.slug}`])).replace("ct-links", "ct-links ct-cols")}`).join("")}</div></section>`;
+<section class="ct-more"><div class="ct-wrap"><p class="eyebrow">By city</p><h2 class="h2">${esc(s.name)} near you.</h2>${countries(cs).map(([n, x]) => `<h3 class="ct-h3">${esc(n)}</h3>${links(x.map((c) => [`${s.name} in ${c.name}`, `/${c.slug}/${s.slug}`])).replace("ct-links", "ct-links ct-cols")}`).join("")}${GUIDE_FOR[s.slug] ? `<h3 class="ct-h3">Read next</h3>${links(GUIDE_FOR[s.slug])}` : ""}</div></section>`;
   return page({ url, title: `${s.name} | LIVEEZE`, desc: trim(`${s.lead} From LIVEEZE, an interior architecture, design and build studio. Start with a consultation.`, 158), h1: s.name, lead: s.lead, eyebrow: "Services", img: heroFor(s.group, url), trail: [["Home", "/"], ["Services", "/#services"], [s.name, url]], body, schema: [faqSchema(s.faqs)] });
 }
 function locations() {
