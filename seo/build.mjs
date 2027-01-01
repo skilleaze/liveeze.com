@@ -114,6 +114,17 @@ const canWork = (c) => BUILD_CITIES.includes(c.slug)
   ? [`Can LIVEEZE build as well as design in ${c.name}?`, `Yes, building work can be part of the project in ${c.name}. The scope, budget and timeline are set out in your proposal after the first consultation.`]
   : [`Can LIVEEZE work on a project in ${c.name}?`, `Yes. Design work for ${c.name} is done online: video calls, plans, 3D views, material lists and drawings your local contractor can follow. If you also need building work, ask us and we will tell you what is possible at the first consultation.`];
 
+/* a real worked example for a page, shown after the local section (only facts from the live project page) */
+const EXAMPLE = {
+  "/puttur/interior-designers": { eyebrow: "An example in Puttur", title: "Marhaba Manzil, Ishwaramangala.", img: "/assets/projects/marhaba-manzil/ground/04.jpg", alt: "Marhaba Manzil concept design: dining hall opening to the courtyard", href: "/projects/marhaba-manzil",
+    text: ["Marhaba Manzil is our concept design for a two-storey villa at Ishwaramangala, Puttur. It is a design, not a finished house: the drawings are dated 9 November 2026 and are not for construction.",
+      "The plan answers what this page describes. The dining and family room opens to a courtyard open to the sky, so light and air reach the middle of the house. Covered sitouts on both floors, about 207 and 199 sq ft, give shaded outdoor space through the long monsoon. The external walls are 9 inch laterite or block.",
+      "North, setbacks, levels and structure are still to be confirmed by a site survey, a structural engineer and the Puttur planning authority, as they would be on any plot."],
+    facts: [["7", "Bedrooms"], ["8", "Baths and toilets"], ["2 + 1", "Floors and courtyard"], ["3,400", "Sq ft built-up"]], cta: "View the concept design" },
+};
+const exampleHtml = (url) => { const e = EXAMPLE[url]; if (!e) return "";
+  return `<section class="ct-example" data-sound><div class="ct-wrap ct-two"><div><p class="eyebrow">${esc(e.eyebrow)}</p><h2 class="h2">${esc(e.title)}</h2><a class="ct-ex-img" href="${e.href}"><img src="${e.img}" alt="${esc(e.alt)}"${imgSize(e.img)} loading="lazy"></a></div><div>${e.text.map((t) => `<p class="body">${esc(t)}</p>`).join("")}<ul class="ct-facts">${e.facts.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join("")}</ul><a class="btn btn-dark" href="${e.href}">${esc(e.cta)}</a></div></div></section>`; };
+
 /* one page: service in a city */
 function servicePage(s, c) {
   const url = `/${c.slug}/${s.slug}`, h1 = `${s.name} in ${c.name}`, title = `${h1} | LIVEEZE`, k = CLIMATE[c.climate], seed = url;
@@ -127,7 +138,7 @@ function servicePage(s, c) {
   const rel = s.related.map((r) => bySlug[r]).filter((r) => servicesIn(c).includes(r));
   const more = `<section class="ct-more"><div class="ct-wrap ct-two"><div><p class="eyebrow">More in ${esc(c.name)}</p>${links([...rel.map((r) => [`${r.name} in ${c.name}`, `/${c.slug}/${r.slug}`]), [`All services in ${c.name}`, `/${c.slug}`]])}</div><div><p class="eyebrow">Nearby</p>${links([...nearby(c).filter((n) => servicesIn(n).includes(s)).map((n) => [`${s.name} in ${n.name}`, `/${n.slug}/${s.slug}`]), [`${s.name}, all cities`, `/services/${s.slug}`]])}</div></div></section>`;
   return page({ url, title, desc, h1, lead: s.lead, eyebrow: `${c.name} · ${c.country}`, img: heroFor(s.group, seed + "h"), trail: [["Home", "/"], [c.name, `/${c.slug}`], [s.name, url]],
-    body: intro + local + get + work + faqHtml(faqs) + more,
+    body: intro + local + exampleHtml(url) + get + work + faqHtml(faqs) + more,
     schema: [{ "@type": "Service", name: h1, serviceType: s.name, description: s.lead, url: SITE + url, provider: { "@id": SITE + "/#organization" }, areaServed: { "@type": "City", name: c.name, containedInPlace: { "@type": "Country", name: c.country === "UAE" ? "United Arab Emirates" : c.country } } }, faqSchema(faqs)] });
 }
 /* city page */

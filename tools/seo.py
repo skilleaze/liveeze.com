@@ -169,10 +169,21 @@ inject(os.path.join(SITE, 'projects', 'marhaba-manzil.html'), ld([
 
 # ---------- Sitemap with images ----------
 import subprocess
-try:
-    ABOUT_DAY = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', 'website/about.html'], capture_output=True, text=True, cwd=os.path.dirname(SITE)).stdout.strip() or TODAY
-except Exception:
-    ABOUT_DAY = TODAY
+
+
+def changed_day(rel):
+    """Date a page really changed: today if it has uncommitted edits, else its last commit date."""
+    try:
+        root = os.path.dirname(SITE)
+        dirty = subprocess.run(['git', 'status', '--porcelain', '--', rel], capture_output=True, text=True, cwd=root).stdout.strip()
+        if dirty:
+            return TODAY
+        return subprocess.run(['git', 'log', '-1', '--format=%cs', '--', rel], capture_output=True, text=True, cwd=root).stdout.strip() or TODAY
+    except Exception:
+        return TODAY
+
+
+ABOUT_DAY = changed_day('website/about.html')
 
 
 def img(loc, title):
@@ -187,10 +198,10 @@ home_imgs = [img(f'{BASE}/assets/images/{f}', t) for f, t in [
 pf_imgs = [img(f'{BASE}/{it["src"]}', f'{ALT[c]} by LIVEEZE, {i:02d}') for c, *_ in CATS for i, it in enumerate(data[c], 1)]
 sm = ['<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
-      f'  <url>\n    <loc>{BASE}/</loc>\n    <lastmod>{TODAY}</lastmod>\n' + '\n'.join(home_imgs) + '\n  </url>',
-      f'  <url>\n    <loc>{pf_url}</loc>\n    <lastmod>{TODAY}</lastmod>\n' + '\n'.join(pf_imgs) + '\n  </url>',
-      f'  <url>\n    <loc>{pj_url}</loc>\n    <lastmod>{TODAY}</lastmod>\n' + '\n'.join(img(u, t) for u, t in pj_imgs) + f'\n    <video:video><video:thumbnail_loc>{BASE}/assets/projects/marhaba-manzil/film-poster.jpg</video:thumbnail_loc><video:title>Marhaba Manzil, 3D walkthrough film</video:title><video:description>The whole home in one 3D film, from the gate to the courtyard and every room.</video:description><video:content_loc>{BASE}/assets/projects/marhaba-manzil/film.mp4</video:content_loc><video:duration>210</video:duration></video:video>\n  </url>',
-      f'  <url>\n    <loc>{pv_url}</loc>\n    <lastmod>{TODAY}</lastmod>\n  </url>',
+      f'  <url>\n    <loc>{BASE}/</loc>\n    <lastmod>{changed_day('website/index.html')}</lastmod>\n' + '\n'.join(home_imgs) + '\n  </url>',
+      f'  <url>\n    <loc>{pf_url}</loc>\n    <lastmod>{changed_day('website/portfolio.html')}</lastmod>\n' + '\n'.join(pf_imgs) + '\n  </url>',
+      f'  <url>\n    <loc>{pj_url}</loc>\n    <lastmod>{changed_day('website/projects/marhaba-manzil.html')}</lastmod>\n' + '\n'.join(img(u, t) for u, t in pj_imgs) + f'\n    <video:video><video:thumbnail_loc>{BASE}/assets/projects/marhaba-manzil/film-poster.jpg</video:thumbnail_loc><video:title>Marhaba Manzil, 3D walkthrough film</video:title><video:description>The whole home in one 3D film, from the gate to the courtyard and every room.</video:description><video:content_loc>{BASE}/assets/projects/marhaba-manzil/film.mp4</video:content_loc><video:duration>210</video:duration></video:video>\n  </url>',
+      f'  <url>\n    <loc>{pv_url}</loc>\n    <lastmod>{changed_day('website/privacy.html')}</lastmod>\n  </url>',
       f'  <url>\n    <loc>{BASE}/about</loc>\n    <lastmod>{ABOUT_DAY}</lastmod>\n  </url>',
       '</urlset>', '']
 open(os.path.join(SITE, 'sitemap.xml'), 'w').write('\n'.join(sm))
